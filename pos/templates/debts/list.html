@@ -112,7 +112,7 @@
             <label class="form-label small">ຈໍານວນທີ່ຊໍາລະ ({{ cur_label }})</label>
             <input type="number" name="amount" class="form-control"
                    value="{{ "%.2f"|format(display_remaining) if cur == 'THB' else display_remaining|int }}"
-                   min="0.01" step="{{ '0.01' if cur == 'THB' else '1' }}" required/>
+                   min="{{ '0.01' if cur == 'THB' else '1' }}" step="{{ '0.01' if cur == 'THB' else '1' }}" required/>
           </div>
           <div>
             <label class="form-label small">ໝາຍເຫດ</label>
