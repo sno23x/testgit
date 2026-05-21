@@ -391,8 +391,7 @@
       ປະເພດ: <strong>
         {% if sale.payment_type == 'cash' %}ເງິນສົດ
         {% elif sale.payment_type == 'transfer' %}ໂອນເງິນ
-        {% else %}ຕິດໜີ້{% endif %}
-      </strong>
+        {% else %}ຈັດສົ່ງ{% endif %}      </strong>
       {% if sale.note %} | ໝາຍເຫດ: {{ sale.note }}{% endif %}
     </div>
 
@@ -430,7 +429,7 @@
     ປະເພດ: <strong>
       {% if sale.payment_type == 'cash' %}ເງິນສົດ
       {% elif sale.payment_type == 'transfer' %}ໂອນເງິນ
-      {% else %}ຕິດໜີ້{% endif %}
+      {% else %}ຈັດສົ່ງ{% endif %}
     </strong>
     {% if sale.note %} &nbsp;|&nbsp; ໝາຍເຫດ: {{ sale.note }}{% endif %}
   </div>
