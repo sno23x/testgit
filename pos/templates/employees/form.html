@@ -65,7 +65,7 @@
             </div>
           </div>
 
-          <div class="row g-3 mb-4" id="monthlyFields" {{ 'style="display:none"' if cur_pay_type == 'daily' }}>
+          <div class="row g-3 mb-4" id="monthlyFields" {% if cur_pay_type == 'daily' %}style="display:none"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ເງິນເດືອນພື້ນຖານ (ກີບ)</label>
               <input type="number" name="base_salary" class="form-control" min="0" step="1000"
@@ -78,7 +78,7 @@
             </div>
           </div>
 
-          <div class="row g-3 mb-4" id="dailyFields" {{ 'style="display:none"' if cur_pay_type != 'daily' }}>
+          <div class="row g-3 mb-4" id="dailyFields" {% if cur_pay_type != 'daily' %}style="display:none"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ຄ່າແຮງລາຍວັນ (ກີບ/ວັນ)</label>
               <input type="number" name="daily_rate" class="form-control" min="0" step="1000"
