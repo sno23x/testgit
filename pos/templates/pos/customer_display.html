@@ -11,11 +11,11 @@
   <style>
     :root {
       --bg: #0f1312; --surface: #181d1c; --ink: #eaf0ed; --muted: #a6b2ad; --line: #2d3634;
-      --primary: #4ddba6; --soft: #143a2d; --fill: #0a7f59; --warn: #f5c765; --icon-accent: #ffb52e;
+      --primary: #4ddba6; --soft: #143a2d; --fill: #0a7f59; --warn: #f5c765; --icon-accent: transparent;
     }
     body.light {
       --bg: #f6faf8; --surface: #ffffff; --ink: #10231c; --muted: #51655d; --line: #dfeae5;
-      --primary: #047552; --soft: #d6f5e6; --fill: #05805a; --warn: #875000; --icon-accent: #ffb52e;
+      --primary: #047552; --soft: #d6f5e6; --fill: #05805a; --warn: #875000; --icon-accent: transparent;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -298,7 +298,7 @@
 
   <main>
     <div id="screen-idle">
-      <div class="idle-icon"><i class="bi bi-bag-heart-fill"></i></div>
+      <div class="idle-icon"><i class="bi bi-bag-heart"></i></div>
       <div>
         <div class="idle-title">ຍິນດີຕ້ອນຮັບ</div>
         <div class="idle-divider mx-auto mt-3 mb-3" style="margin:12px auto;"></div>
@@ -330,7 +330,7 @@
           <div class="confirm-money-val confirm-change-val" id="cd-change-amt">0</div>
         </div>
       </div>
-      <div class="confirm-sub"><i class="bi bi-heart-fill me-1"></i>ສຳເລັດການຊຳລະ — ຂໍໃຫ້ໂຊກດີ</div>
+      <div class="confirm-sub"><i class="bi bi-heart me-1"></i>ສຳເລັດການຊຳລະ — ຂໍໃຫ້ໂຊກດີ</div>
     </div>
 
     <!-- Transfer QR screen -->
@@ -370,18 +370,18 @@
     <div class="ads-track" id="adsTrack">
       {% for line in ads_text.splitlines() %}
         {% if line.strip() %}
-        <span class="ads-item"><i class="bi bi-megaphone-fill"></i>{{ line.strip() }}</span>
+        <span class="ads-item"><i class="bi bi-megaphone"></i>{{ line.strip() }}</span>
         {% endif %}
       {% endfor %}
       {% for line in ads_text.splitlines() %}
         {% if line.strip() %}
-        <span class="ads-item"><i class="bi bi-megaphone-fill"></i>{{ line.strip() }}</span>
+        <span class="ads-item"><i class="bi bi-megaphone"></i>{{ line.strip() }}</span>
         {% endif %}
       {% endfor %}
     </div>
     <button class="ads-close" id="adsClose" title="ປິດ"><i class="bi bi-x-lg"></i></button>
   </div>
-  <button class="ads-reopen" id="adsReopen" title="ເປີດໂຄສະນາ"><i class="bi bi-megaphone-fill"></i></button>
+  <button class="ads-reopen" id="adsReopen" title="ເປີດໂຄສະນາ"><i class="bi bi-megaphone"></i></button>
   <script>
     (function() {
       const bar = document.getElementById('adsBar');
@@ -505,11 +505,11 @@
     function applyTheme(theme) {
       if (theme === 'light') {
         document.body.classList.add('light');
-        btn.innerHTML = '<i class="bi bi-moon-fill"></i>';
+        btn.innerHTML = '<i class="bi bi-moon"></i>';
         btn.title = 'ປ່ຽນເປັນ Dark';
       } else {
         document.body.classList.remove('light');
-        btn.innerHTML = '<i class="bi bi-sun-fill"></i>';
+        btn.innerHTML = '<i class="bi bi-sun"></i>';
         btn.title = 'ປ່ຽນເປັນ Light';
       }
     }

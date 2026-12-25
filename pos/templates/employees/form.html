@@ -101,12 +101,12 @@
 
 {% block scripts %}
 <script>
-const YES = `<span style="color:var(--ok);--icon-accent:var(--ok-soft);">{% include 'icons/success.svg' %}</span>`;
-const NO = `<span style="color:var(--bad);--icon-accent:var(--bad-soft);">{% include 'icons/close-circle.svg' %}</span>`;
-const NOTE = `<span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span>`;
+const YES = `<span style="color:var(--ok);">{% include 'icons/success.svg' %}</span>`;
+const NO = `<span style="color:var(--bad);">{% include 'icons/close-circle.svg' %}</span>`;
+const NOTE = `<span style="color:var(--warn);">{% include 'icons/warning.svg' %}</span>`;
 const ROLE_NOTES = {
   admin: {
-    icon: 'bi-shield-fill-check',
+    icon: 'bi-shield-check',
     title: 'ຜູ້ດູແລລະບົບ — ເຂົ້າໄດ້ທຸກສ່ວນ',
     items: [
       `${YES} ໜ້າຂາຍ POS`,

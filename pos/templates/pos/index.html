@@ -43,7 +43,7 @@
         <input type="radio" name="currency" id="curLAK" value="LAK" checked/><label for="curLAK">ກີບ</label>
         <input type="radio" name="currency" id="curTHB" value="THB"/><label for="curTHB">ບາດ</label>
       </div>
-      <button class="icon-btn" onclick="toggleRate()" title="ອັດຕາແລກປ່ຽນ" aria-label="ອັດຕາແລກປ່ຽນ"><i class="bi bi-currency-exchange"></i></button>
+      <button class="icon-btn" onclick="toggleRate()" title="ອັດຕາແລກປ່ຽນ" aria-label="ອັດຕາແລກປ່ຽນ"><i class="bi bi-cash-coin"></i></button>
       <button class="icon-btn" onclick="clearBill()" title="ລ້າງບິນ" aria-label="ລ້າງບິນ"><i class="bi bi-trash"></i></button>
     </div>
 
@@ -69,7 +69,7 @@
         <div id="selectedCustomer" class="text-success mt-1 d-none fw-semibold d-flex align-items-center gap-2">
           <span id="selectedCustomerName"></span>
           <a id="customerMapBtn" href="#" target="_blank" class="d-none text-danger" title="ເປີດ Google Maps" aria-label="ເປີດ Google Maps">
-            <i class="bi bi-geo-alt-fill"></i>
+            <i class="bi bi-geo-alt"></i>
           </a>
         </div>
       </div>
@@ -208,7 +208,7 @@
               {% if current_user.is_accountant() %}
               <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1"
                       onclick="openQuotaEdit()" title="ຕັ້ງ/ເພີ່ມວົງເງິນ">
-                <i class="bi bi-pencil-fill" style="font-size:0.7rem;"></i>
+                <i class="bi bi-pencil" style="font-size:0.7rem;"></i>
               </button>
               {% endif %}
             </div>
@@ -249,7 +249,7 @@
   <div class="modal-dialog modal-sm modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-body text-center py-4">
-        <i class="bi bi-check-circle-fill text-success" style="font-size:3rem;"></i>
+        <i class="bi bi-check-circle text-success" style="font-size:3rem;"></i>
         <h5 class="mt-2 fw-bold">ສໍາເລັດ!</h5>
         <p class="small text-muted mb-3" id="saleNoDisplay"></p>
         <div class="d-grid gap-2">
@@ -428,11 +428,11 @@ function pmCheckQuotaWarn(cb, change) {
   const remaining = Math.max(0, cb.quota - cb.used);
   if (afterUsed >= cb.quota) {
     warn.className = 'alert alert-danger py-1 small mb-1';
-    warn.innerHTML = '<i class="bi bi-x-octagon-fill me-1"></i>ເງິນທອນໝົດແລ້ວ! ກະລຸນາຕື່ມເງິນທອນ.';
+    warn.innerHTML = '<i class="bi bi-x-octagon me-1"></i>ເງິນທອນໝົດແລ້ວ! ກະລຸນາຕື່ມເງິນທອນ.';
     warn.classList.remove('d-none');
   } else if (afterUsed >= cb.quota * 0.7) {
     warn.className = 'alert alert-warning py-1 small mb-1';
-    warn.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>ເງິນທອນໃກ້ໝົດ! ເຫຼືອ ${Number(remaining).toLocaleString()} ກີບ.`;
+    warn.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i>ເງິນທອນໃກ້ໝົດ! ເຫຼືອ ${Number(remaining).toLocaleString()} ກີບ.`;
     warn.classList.remove('d-none');
   } else {
     warn.classList.add('d-none');
@@ -772,7 +772,7 @@ function customerLookup() {
         const box = document.getElementById('customerSuggestions');
         const addLink = `<div class="dropdown-item py-1 border-top mt-1">
           <a href="/customers/add" target="_blank" class="text-primary text-decoration-none d-flex align-items-center gap-1">
-            <i class="bi bi-person-plus-fill"></i>
+            <i class="bi bi-person-plus"></i>
             <span class="fw-semibold">ເພີ່ມລູກຄ້າໃໝ່...</span>
           </a>
         </div>`;
@@ -786,7 +786,7 @@ function customerLookup() {
             <span class="fw-semibold">${c.name}</span>
             ${c.phone ? `<small class="text-muted ms-1">${c.phone}</small>` : ''}
             ${c.debt > 0 ? `<span class="badge bg-danger ms-1 small">ໜີ້ ${Number(c.debt).toLocaleString()}</span>` : ''}
-            ${c.map_url ? `<i class="bi bi-geo-alt-fill text-danger ms-1" title="ມີຕຳແໜ່ງ Maps"></i>` : ''}
+            ${c.map_url ? `<i class="bi bi-geo-alt text-danger ms-1" title="ມີຕຳແໜ່ງ Maps"></i>` : ''}
           </a>`).join('') + addLink;
         custFocusIdx = -1;
         box.classList.add('show');

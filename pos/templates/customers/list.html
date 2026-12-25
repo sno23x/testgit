@@ -8,11 +8,11 @@
   <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
     <a href="{{ url_for('customers.add_customer') }}"
        class="toolbar-btn is-main">
-      <i class="bi bi-person-plus-fill"></i>ເພີ່ມລູກຄ້າ
+      <i class="bi bi-person-plus"></i>ເພີ່ມລູກຄ້າ
     </a>
     <a href="{{ url_for('customers.import_excel') }}"
        class="toolbar-btn">
-      <i class="bi bi-file-earmark-arrow-up-fill"></i>ນໍາເຂົ້າ Excel
+      <i class="bi bi-file-earmark-arrow-up"></i>ນໍາເຂົ້າ Excel
     </a>
     <a href="{{ url_for('customers.export_excel', q=q, debt=debt_filter) }}"
        class="toolbar-btn">
@@ -42,11 +42,11 @@
       </button>
       <button type="submit" name="debt" value="has"
               class="pill-filter {{ 'is-on' if debt_filter=='has' }}">
-        <i class="bi bi-exclamation-circle-fill me-1"></i>ມີໜີ້
+        <i class="bi bi-exclamation-circle me-1"></i>ມີໜີ້
       </button>
       <button type="submit" name="debt" value="none"
               class="pill-filter {{ 'is-on' if debt_filter=='none' }}">
-        <i class="bi bi-check-circle-fill me-1"></i>ບໍ່ມີໜີ້
+        <i class="bi bi-check-circle me-1"></i>ບໍ່ມີໜີ້
       </button>
     </div>
   </form>
@@ -56,7 +56,7 @@
 <div class="card">
   <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
     <span class="fw-bold">
-      <i class="bi bi-people-fill me-2"></i>ລາຍຊື່ລູກຄ້າ
+      <i class="bi bi-people me-2"></i>ລາຍຊື່ລູກຄ້າ
     </span>
     <span class="badge tone-mute">
       {{ pagination.total }} ລາຍການ
@@ -94,7 +94,7 @@
             </a>
             {% if c.map_url %}
             <a href="{{ c.map_url }}" target="_blank" class="ms-1 text-danger" title="Google Maps" style="font-size:.75rem;">
-              <i class="bi bi-geo-alt-fill"></i>
+              <i class="bi bi-geo-alt"></i>
             </a>
             {% endif %}
           </td>
@@ -112,7 +112,7 @@
           <td class="pe-3">
             <a href="{{ url_for('customers.edit_customer', cid=c.id) }}"
                class="action-btn btn-edit" title="ແກ້ໄຂ">
-              <i class="bi bi-pencil-fill"></i>
+              <i class="bi bi-pencil"></i>
             </a>
           </td>
         </tr>

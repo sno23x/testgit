@@ -10,15 +10,15 @@
   <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
     <a href="{{ url_for('products.add_product') }}"
        class="toolbar-btn is-main">
-      <i class="bi bi-plus-circle-fill"></i>ເພີ່ມສິນຄ້າ
+      <i class="bi bi-plus-circle"></i>ເພີ່ມສິນຄ້າ
     </a>
     <a href="{{ url_for('products.list_categories') }}"
        class="toolbar-btn">
-      <i class="bi bi-tags-fill"></i>ໝວດໝູ່
+      <i class="bi bi-tags"></i>ໝວດໝູ່
     </a>
     <a href="{{ url_for('import_data.import_products') }}"
        class="toolbar-btn">
-      <i class="bi bi-file-earmark-arrow-up-fill"></i>ນໍາເຂົ້າ Excel
+      <i class="bi bi-file-earmark-arrow-up"></i>ນໍາເຂົ້າ Excel
     </a>
     <a href="{{ url_for('products.export_excel') }}"
        class="toolbar-btn">
@@ -36,7 +36,7 @@
       </select>
       <button class="toolbar-btn" onclick="bulkCategory()">ຕັ້ງ</button>
       <button class="toolbar-btn is-bad" onclick="bulkDelete()">
-        <i class="bi bi-trash-fill"></i>ລຶບ
+        <i class="bi bi-trash"></i>ລຶບ
       </button>
     </div>
   </div>
@@ -73,11 +73,11 @@
       </a>
       <a href="{{ url_for('products.list_products', q=q, cat=cat_id, stock='low') }}"
          class="pill-filter {{ 'is-on' if stock_filter == 'low' }}">
-        <i class="bi bi-exclamation-triangle-fill me-1"></i>ໃກ້ໝົດ
+        <i class="bi bi-exclamation-triangle me-1"></i>ໃກ້ໝົດ
       </a>
       <a href="{{ url_for('products.list_products', q=q, cat=cat_id, stock='out') }}"
          class="pill-filter {{ 'is-on' if stock_filter == 'out' }}">
-        <i class="bi bi-slash-circle-fill me-1"></i>ໝົດແລ້ວ
+        <i class="bi bi-slash-circle me-1"></i>ໝົດແລ້ວ
       </a>
     </div>
   </div>
@@ -144,7 +144,7 @@
             <div class="d-flex gap-1 justify-content-end">
               <a href="{{ url_for('products.edit_product', pid=p.id, back_q=q, back_cat=cat_id) }}"
                  class="action-btn btn-edit" title="ແກ້ໄຂ">
-                <i class="bi bi-pencil-fill"></i>
+                <i class="bi bi-pencil"></i>
               </a>
               <form method="POST" action="{{ url_for('products.clone_product', pid=p.id) }}"
                     onsubmit="return confirm('Clone ສິນຄ້າ {{ p.name }}?')">
@@ -155,7 +155,7 @@
               <form method="POST" action="{{ url_for('products.delete_product', pid=p.id) }}"
                     onsubmit="return confirm('ລຶບ {{ p.name }}?')">
                 <button type="submit" class="action-btn btn-del" title="ລຶບ">
-                  <i class="bi bi-trash-fill"></i>
+                  <i class="bi bi-trash"></i>
                 </button>
               </form>
             </div>

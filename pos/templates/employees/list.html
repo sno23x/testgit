@@ -7,7 +7,7 @@
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
   <a href="{{ url_for('employees.add_employee') }}"
      class="toolbar-btn is-main">
-    <i class="bi bi-person-plus-fill"></i>ເພີ່ມພະນັກງານ
+    <i class="bi bi-person-plus"></i>ເພີ່ມພະນັກງານ
   </a>
 </div>
 {% endif %}
@@ -44,7 +44,7 @@
 
 <div class="card">
   <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
-    <span class="fw-bold"><i class="bi bi-people-fill me-2"></i>ລາຍຊື່ພະນັກງານ</span>
+    <span class="fw-bold"><i class="bi bi-people me-2"></i>ລາຍຊື່ພະນັກງານ</span>
     <span class="badge tone-mute">{{ employees|length }} ຄົນ</span>
   </div>
   <div class="table-responsive">
@@ -62,13 +62,13 @@
       <tbody>
         {% for emp in employees %}
         {% set role_map = {
-          'admin':     ('tone-main', 'bi-shield-fill',       'ຜູ້ດູແລລະບົບ'),
+          'admin':     ('tone-main', 'bi-shield',       'ຜູ້ດູແລລະບົບ'),
           'cashier':   ('tone-info', 'bi-cash-register',     'ແຄັດເຊຍ'),
-          'accountant':('tone-ok', 'bi-calculator-fill',   'ບັນຊີ'),
+          'accountant':('tone-ok', 'bi-calculator',   'ບັນຊີ'),
           'driver':    ('tone-warn', 'bi-truck',             'ໂຊເຟີລົດ'),
-          'porter':    ('tone-mute', 'bi-person-fill',       'ພະນັກງານ'),
+          'porter':    ('tone-mute', 'bi-person',       'ພະນັກງານ'),
         } %}
-        {% set style, icon, lbl = role_map.get(emp.role, ('tone-mute','bi-person-fill', emp.role)) %}
+        {% set style, icon, lbl = role_map.get(emp.role, ('tone-mute','bi-person', emp.role)) %}
         <tr>
           <td class="ps-3 text-muted small">{{ loop.index }}</td>
           <td>
@@ -97,13 +97,13 @@
             <div class="d-flex gap-1 justify-content-end">
               <a href="{{ url_for('employees.edit_employee', eid=emp.id) }}"
                  class="action-btn btn-edit" title="ແກ້ໄຂ">
-                <i class="bi bi-pencil-fill"></i>
+                <i class="bi bi-pencil"></i>
               </a>
               {% if emp.id != current_user.id %}
               <form method="POST" action="{{ url_for('employees.delete_employee', eid=emp.id) }}"
                     onsubmit="return confirm('ລຶບ {{ emp.name }}?')">
                 <button type="submit" class="action-btn btn-del" title="ລຶບ">
-                  <i class="bi bi-trash-fill"></i>
+                  <i class="bi bi-trash"></i>
                 </button>
               </form>
               {% endif %}

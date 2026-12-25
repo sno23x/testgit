@@ -109,7 +109,7 @@
           <!-- Exchange rate -->
           <div class="mb-1">
             <label class="form-label fw-semibold">
-              <i class="bi bi-currency-exchange me-1 text-warning"></i>
+              <i class="bi bi-cash-coin me-1 text-warning"></i>
               ອັດຕາແລກປ່ຽນ: 1 ບາດ (฿) = ? ກີບ
             </label>
             <div class="input-group" style="max-width:280px;">
@@ -190,7 +190,7 @@
           ທີ່ມີ <strong>ລາຄາ THB</strong> ຄຳນວນໃໝ່ອັດຕະໂນມັດ ກົດປຸ່ມນີ້ໄດ້ເລີຍ.
         </p>
         <p class="small text-muted mb-3">
-          <span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span> ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
+          <span style="color:var(--warn);">{% include 'icons/warning.svg' %}</span> ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
         </p>
         <form method="POST" action="{{ url_for('settings.recalculate') }}"
               onsubmit="return confirm('ຄຳນວນລາຄາ LAK ໃໝ່ທັງໝົດ?\nRate: 1 ບາດ = {{ s.thb_to_lak }} ກີບ')">
@@ -339,7 +339,7 @@
   <div class="col-12">
     <div class="card border-0">
       <div class="card-header fw-semibold">
-        <i class="bi bi-megaphone-fill me-1"></i>ໂຄສະນາໜ້າຈໍລູກຄ້າ (Customer Display Ads)
+        <i class="bi bi-megaphone me-1"></i>ໂຄສະນາໜ້າຈໍລູກຄ້າ (Customer Display Ads)
       </div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('settings.save') }}">

@@ -7,7 +7,7 @@
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
   <a href="{{ url_for('quotations.create_form') }}"
      class="toolbar-btn is-main">
-    <i class="bi bi-plus-circle-fill"></i>ສ້າງໃບສະເໜີໃໝ່
+    <i class="bi bi-plus-circle"></i>ສ້າງໃບສະເໜີໃໝ່
   </a>
   <form class="d-flex gap-2 flex-wrap flex-grow-1" method="GET">
     <div class="input-group" style="width:260px;">
@@ -34,7 +34,7 @@
 
 <div class="card">
   <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
-    <span class="fw-bold"><i class="bi bi-file-earmark-text-fill me-2"></i>ລາຍການໃບສະເໜີ</span>
+    <span class="fw-bold"><i class="bi bi-file-earmark-text me-2"></i>ລາຍການໃບສະເໜີ</span>
     <span class="badge tone-mute">{{ pagination.total }} ລາຍການ</span>
   </div>
   <div class="table-responsive">
@@ -69,15 +69,15 @@
               </span>
             {% elif qt.status == 'sent' %}
               <span class="status-badge tone-info">
-                <i class="bi bi-send-fill"></i>ສົ່ງແລ້ວ
+                <i class="bi bi-send"></i>ສົ່ງແລ້ວ
               </span>
             {% elif qt.status == 'accepted' %}
               <span class="status-badge tone-ok">
-                <i class="bi bi-check-circle-fill"></i>ອະນຸມັດ
+                <i class="bi bi-check-circle"></i>ອະນຸມັດ
               </span>
             {% elif qt.status == 'rejected' %}
               <span class="status-badge tone-bad">
-                <i class="bi bi-x-circle-fill"></i>ປະຕິເສດ
+                <i class="bi bi-x-circle"></i>ປະຕິເສດ
               </span>
             {% elif qt.status == 'cancelled' %}
               <span class="status-badge tone-mute">

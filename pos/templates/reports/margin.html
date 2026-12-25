@@ -26,7 +26,7 @@
   </form>
   <a href="{{ url_for('reports.margin_report') }}?export=1&q={{ q }}&cat={{ cat_id }}"
      class="toolbar-btn ms-auto is-main">
-    <i class="bi bi-file-earmark-excel-fill"></i>Export Excel
+    <i class="bi bi-file-earmark-excel"></i>Export Excel
   </a>
 </div>
 
@@ -47,14 +47,14 @@
     <div class="card py-3 text-center">
       <div class="fw-bold text-primary small mb-1">{{ high_margin.product.name }}</div>
       <div class="fw-bold text-success" style="font-size:1.2rem;">{{ "{:.1f}".format(high_margin.margin_pct) }}%</div>
-      <div class="small text-muted"><i class="bi bi-arrow-up-circle-fill text-success me-1"></i>Margin ສູງສຸດ</div>
+      <div class="small text-muted"><i class="bi bi-arrow-up-circle text-success me-1"></i>Margin ສູງສຸດ</div>
     </div>
   </div>
   <div class="col-sm-4">
     <div class="card py-3 text-center">
       <div class="fw-bold text-primary small mb-1">{{ low_margin.product.name }}</div>
       <div class="fw-bold text-danger" style="font-size:1.2rem;">{{ "{:.1f}".format(low_margin.margin_pct) }}%</div>
-      <div class="small text-muted"><i class="bi bi-arrow-down-circle-fill text-danger me-1"></i>Margin ຕ່ຳສຸດ</div>
+      <div class="small text-muted"><i class="bi bi-arrow-down-circle text-danger me-1"></i>Margin ຕ່ຳສຸດ</div>
     </div>
   </div>
 </div>

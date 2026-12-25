@@ -15,7 +15,7 @@
 
     <!-- Header -->
     <div class="dm-left-header">
-      <i class="bi bi-chat-left-dots-fill" style="color:var(--primary);font-size:1.1rem;"></i>
+      <i class="bi bi-chat-left-dots" style="color:var(--primary);font-size:1.1rem;"></i>
       <span class="dm-left-title">ຫ້ອງສົນທະນາ</span>
       <button class="dm-new-btn" data-bs-toggle="modal" data-bs-target="#newDmModal">
         <i class="bi bi-pencil-square"></i> ໃໝ່
@@ -42,7 +42,7 @@
              data-is-group="{{ 'true' if room.is_group else 'false' }}"
              data-member-count="{{ room.members|length }}">
           <div class="dm-room-avatar {{ 'group' if room.is_group }}">
-            {% if room.is_group %}<i class="bi bi-people-fill" style="font-size:.95rem;"></i>
+            {% if room.is_group %}<i class="bi bi-people" style="font-size:.95rem;"></i>
             {% else %}{{ rd.display_name[0]|upper }}{% endif %}
           </div>
           <div class="dm-room-info">
@@ -140,7 +140,7 @@
                     oninput="autoResize(this)"></textarea>
         </div>
         <button class="dm-send-btn" id="dmSendBtn" onclick="sendMessage()" title="ສົ່ງ (Enter)">
-          <i class="bi bi-send-fill" style="margin-left:2px;"></i>
+          <i class="bi bi-send" style="margin-left:2px;"></i>
         </button>
       </div>
 
@@ -157,7 +157,7 @@
 
       <!-- Modal header -->
       <div style="padding:18px 20px 16px;display:flex;align-items:center;gap:10px;">
-        <i class="bi bi-chat-plus-fill text-primary" style="font-size:1.1rem;"></i>
+        <i class="bi bi-chat-dots text-primary" style="font-size:1.1rem;"></i>
         <h6 class="mb-0 fw-bold flex-grow-1">ສ້າງຫ້ອງສົນທະນາ</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
@@ -168,11 +168,11 @@
         <div class="d-flex border-bottom">
           <button class="flex-fill py-3 border-0 fw-600 fs-sm" id="tabPrivate" style="background:transparent;color:var(--primary);border-bottom:2px solid var(--primary) !important;font-size:.88rem;"
                   onclick="setRoomType('private')">
-            <i class="bi bi-person-fill me-1"></i>1-on-1
+            <i class="bi bi-person me-1"></i>1-on-1
           </button>
           <button class="flex-fill py-3 border-0 fw-600" id="tabGroup" style="background:transparent;color:var(--muted);border-bottom:2px solid transparent;font-size:.88rem;"
                   onclick="setRoomType('group')">
-            <i class="bi bi-people-fill me-1"></i>ກຸ່ມ
+            <i class="bi bi-people me-1"></i>ກຸ່ມ
           </button>
         </div>
 
@@ -313,7 +313,7 @@ function openRoom(roomId, displayName, isGroup, memberCount) {
   const av = document.getElementById('threadAvatar');
   av.className = `dm-room-avatar${isGroup ? ' group' : ''}`;
   av.style.cssText = 'width:38px;height:38px;font-size:.9rem;flex-shrink:0;';
-  av.innerHTML = isGroup ? '<i class="bi bi-people-fill" style="font-size:.85rem;"></i>' : displayName[0].toUpperCase();
+  av.innerHTML = isGroup ? '<i class="bi bi-people" style="font-size:.85rem;"></i>' : displayName[0].toUpperCase();
 
   // Show thread
   document.getElementById('dmEmptyState').style.display = 'none';

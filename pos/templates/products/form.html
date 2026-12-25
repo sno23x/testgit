@@ -317,7 +317,7 @@ codeInput.addEventListener('input', function() {
         codeDrop.innerHTML = data.map(p => `
           <div class="px-3 py-2 border-bottom" style="cursor:default;">
             <div class="d-flex justify-content-between">
-              <span class="fw-semibold text-warning small"><span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span> ມີຢູ່ແລ້ວ: ${p.code}</span>
+              <span class="fw-semibold text-warning small"><span style="color:var(--warn);">{% include 'icons/warning.svg' %}</span> ມີຢູ່ແລ້ວ: ${p.code}</span>
               <small class="text-muted">${p.stock_qty} ${p.unit}</small>
             </div>
             <div class="small text-muted">${p.name}</div>

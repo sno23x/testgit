@@ -7,7 +7,7 @@
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
   <a href="{{ url_for('payroll.attendance') }}"
      class="toolbar-btn is-main">
-    <i class="bi bi-calendar-check-fill"></i>ບັນທຶກການເຂົ້າວຽກ
+    <i class="bi bi-calendar-check"></i>ບັນທຶກການເຂົ້າວຽກ
   </a>
 
   <form method="POST" action="{{ url_for('payroll.generate') }}"
@@ -16,7 +16,7 @@
     <input type="hidden" name="year" value="{{ year }}"/>
     <input type="hidden" name="month" value="{{ month }}"/>
     <button type="submit" class="toolbar-btn">
-      <i class="bi bi-plus-circle-fill"></i>ສ້າງໃບເງິນເດືອນ
+      <i class="bi bi-plus-circle"></i>ສ້າງໃບເງິນເດືອນ
     </button>
   </form>
 
@@ -116,18 +116,18 @@
           <td class="text-center">
             {% if r.paid %}
             <span class="badge tone-ok">
-              <i class="bi bi-check-circle-fill me-1"></i>ຈ່າຍແລ້ວ
+              <i class="bi bi-check-circle me-1"></i>ຈ່າຍແລ້ວ
             </span>
             {% else %}
             <span class="badge tone-warn">
-              <i class="bi bi-clock-fill me-1"></i>ລໍຖ້າ
+              <i class="bi bi-clock me-1"></i>ລໍຖ້າ
             </span>
             {% endif %}
           </td>
           <td class="pe-3">
             <div class="d-flex gap-1 justify-content-end">
               <a href="{{ url_for('payroll.edit', rid=r.id) }}" class="action-btn btn-edit" title="ແກ້ໄຂ">
-                <i class="bi bi-pencil-fill"></i>
+                <i class="bi bi-pencil"></i>
               </a>
               {% if not r.paid %}
               <form method="POST" action="{{ url_for('payroll.mark_paid', rid=r.id) }}"
