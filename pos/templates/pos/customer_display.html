@@ -465,7 +465,7 @@
 
     let confirmTimer = null;
     let deliveryTimer = null;
-    const socket = io();
+    const socket = io({ transports: ['polling'] });
 
     socket.on('cart_update', function(data) {
       const items = data.items || [];

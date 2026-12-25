@@ -2,7 +2,7 @@ from datetime import date
 from flask import Blueprint, render_template, request, send_file, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import extract, func
-from models import db, Sale, SaleItem, Product, Customer, Category
+from models import db, Sale, SaleItem, Product, Customer, Category, Setting
 import io, openpyxl
 
 reports_bp = Blueprint("reports", __name__)
@@ -10,7 +10,7 @@ reports_bp = Blueprint("reports", __name__)
 
 def _aggregate_overdue_by_customer():
     """ລວມໜີ້ຄ້າງຊຳລະທຸກໃບ ຈັດກຸ່ມຕາມລູກຄ້າ."""
-    debt_sales = Sale.query.filter_by(payment_type="debt").all()
+    debt_sales = Sale.query.filter_by(payment_type="debt", voided=False).all()
     groups = {}
     walk_in = {"name": "ລູກຄ້າໜ້າຮ້ານ", "phone": "", "amount": 0, "bills": 0}
     for s in debt_sales:
@@ -207,7 +207,10 @@ def export_excel():
 
 @reports_bp.route("/daily-summary.json")
 def daily_summary_json():
-    """JSON endpoint ສຳລັບ n8n / Telegram webhook — ບໍ່ຕ້ອງ auth."""
+    """JSON endpoint ສຳລັບ n8n / Telegram webhook — ຕ້ອງມີ ?key=<n8n_api_key>."""
+    api_key = Setting.get("n8n_api_key", "")
+    if not api_key or request.args.get("key") != api_key:
+        return jsonify({"error": "unauthorized"}), 401
     sel_date = request.args.get("date", date.today().isoformat())
     try:
         sel_dt = date.fromisoformat(sel_date)

@@ -283,6 +283,8 @@ def run_migrations(app):
             "ALTER TABLE employees ADD COLUMN pay_type VARCHAR(10) DEFAULT 'monthly'",
             "ALTER TABLE employees ADD COLUMN daily_rate REAL DEFAULT 0",
             "ALTER TABLE expenses ADD COLUMN employee_id INTEGER",
+            "ALTER TABLE customers ADD COLUMN total_debt_thb REAL DEFAULT 0",
+            "ALTER TABLE debt_payments ADD COLUMN currency VARCHAR(5) DEFAULT 'LAK'",
             # Sync sales.paid_amount with DebtPayment records (idempotent)
             """UPDATE sales
                SET paid_amount = COALESCE(

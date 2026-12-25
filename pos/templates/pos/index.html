@@ -397,7 +397,7 @@ document.getElementById('transferModal').addEventListener('hidden.bs.modal', fun
 const paymentModal  = new bootstrap.Modal(document.getElementById('paymentModal'));
 
 // ─── Socket.IO ───
-const socket = io();
+const socket = io({ transports: ['polling'] });
 
 // ─── Payment modal ───
 let pmCurrency = 'LAK';
@@ -567,8 +567,8 @@ function confirmPayment() {
   let paidLAK;
   if (pmCurrency === 'THB') {
     const totalTHB = totalLAK / rate;
-    if (paid < totalTHB - 0.001) { alert('ຈຳນວນເງິນໜ້ອຍກວ່າຍອດ! ກະລຸນາກວດສອບ.'); return; }
-    paidLAK = Math.round(paid * rate);
+    if (paid < Math.floor(totalTHB * 100) / 100) { alert('ຈຳນວນເງິນໜ້ອຍກວ່າຍອດ! ກະລຸນາກວດສອບ.'); return; }
+    paidLAK = Math.max(totalLAK, Math.round(paid * rate));
   } else {
     if (paid < totalLAK) { alert('ຈຳນວນເງິນໜ້ອຍກວ່າຍອດ! ກະລຸນາກວດສອບ.'); return; }
     paidLAK = paid;
