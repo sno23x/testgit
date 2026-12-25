@@ -8,6 +8,9 @@ employees_bp = Blueprint("employees", __name__)
 @employees_bp.route("/")
 @login_required
 def list_employees():
+    if not current_user.is_admin():
+        flash("ສິດທິ admin ເທົ່ານັ້ນ", "danger")
+        return redirect(url_for("pos.pos_page"))
     employees = Employee.query.filter_by(active=True).order_by(Employee.name).all()
     return render_template("employees/list.html", employees=employees)
 

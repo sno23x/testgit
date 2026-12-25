@@ -292,7 +292,10 @@ class PayrollRecord(db.Model):
         deduct  = float(self.other_deductions or 0)
         adv     = float(self.advance_deduction or 0)
         daily_rate = base / days
-        self.net_salary = max(0, base - daily_rate * absent + ot_h * ot_r + bonus - deduct - adv)
+        before_adv = max(0, base - daily_rate * absent + ot_h * ot_r + bonus - deduct)
+        # ຫັກເບີກລ່ວງໜ້າໄດ້ບໍ່ເກີນເງິນທີ່ມີ, ສ່ວນທີ່ເຫຼືອຍັງຄ້າງຢູ່
+        self.advance_deduction = min(adv, before_adv)
+        self.net_salary = before_adv - self.advance_deduction
         return self.net_salary
 
 

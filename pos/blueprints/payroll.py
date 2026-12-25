@@ -1,10 +1,17 @@
 import calendar
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_required
+from flask_login import login_required, current_user
 from models import db, Employee, Attendance, PayrollRecord, SalaryAdvance, Expense
 
 payroll_bp = Blueprint("payroll", __name__)
+
+
+@payroll_bp.before_request
+def _accountant_only():
+    if current_user.is_authenticated and not current_user.is_accountant():
+        flash("ສິດທິ admin ຫຼື accountant ເທົ່ານັ້ນ", "danger")
+        return redirect(url_for("pos.pos_page"))
 
 
 # ──────────────── Attendance ────────────────
@@ -81,6 +88,8 @@ def generate():
 
     employees = Employee.query.filter_by(active=True).all()
     for emp in employees:
+        if emp.pay_type == "daily":  # ຈ່າຍແລ້ວຕອນບັນທຶກການເຂົ້າວຽກ
+            continue
         existing = PayrollRecord.query.filter_by(
             employee_id=emp.id, year=year, month=month).first()
         if existing:
@@ -106,6 +115,10 @@ def generate():
             SalaryAdvance.repaid == False,
             SalaryAdvance.advance_date <= last_day,
         ).scalar() or 0
+        # Advances already deducted in other payroll records that are not paid yet
+        pending = db.session.query(
+            db.func.coalesce(db.func.sum(PayrollRecord.advance_deduction), 0)
+        ).filter_by(employee_id=emp.id, paid=False).scalar() or 0
 
         rec = PayrollRecord(
             employee_id=emp.id, year=year, month=month,
@@ -114,7 +127,7 @@ def generate():
             absent_days=absent_days,
             ot_hours=ot_hours,
             ot_rate=emp.ot_rate,
-            advance_deduction=advance_total,
+            advance_deduction=max(0, advance_total - pending),
         )
         rec.calc_net()
         db.session.add(rec)
@@ -152,22 +165,39 @@ def edit(rid):
 def mark_paid(rid):
     from datetime import datetime, timezone
     rec = PayrollRecord.query.get_or_404(rid)
-    rec.paid    = True
-    rec.paid_at = datetime.now(timezone.utc)
+    if rec.paid:
+        return redirect(url_for("payroll.index", year=rec.year, month=rec.month))
+    now = datetime.now(timezone.utc)
 
-    # Mark salary advances that were deducted as repaid
+    # Settle advances oldest first, only up to the amount actually deducted
     if rec.advance_deduction and rec.advance_deduction > 0:
         last_day = date(rec.year, rec.month, calendar.monthrange(rec.year, rec.month)[1])
         advances = SalaryAdvance.query.filter(
             SalaryAdvance.employee_id == rec.employee_id,
             SalaryAdvance.repaid == False,
             SalaryAdvance.advance_date <= last_day,
-        ).all()
-        now = datetime.now(timezone.utc)
+        ).order_by(SalaryAdvance.advance_date, SalaryAdvance.id).all()
+        left = rec.advance_deduction
+        if left > sum(a.amount for a in advances) + 0.01:
+            flash("ຍອດຫັກເບີກລ່ວງໜ້າ ຫຼາຍກວ່າຍອດທີ່ຍັງຄ້າງ ກະລຸນາແກ້ໄຂກ່ອນຈ່າຍ", "danger")
+            return redirect(url_for("payroll.edit", rid=rec.id))
         for adv in advances:
+            if left <= 0.01:
+                break
+            if adv.amount > left + 0.01:
+                # ຫັກໄດ້ບາງສ່ວນ: ແຍກສ່ວນທີ່ຫັກແລ້ວອອກ, ສ່ວນທີ່ເຫຼືອຍັງຄ້າງ
+                adv.amount -= left
+                db.session.add(SalaryAdvance(
+                    employee_id=adv.employee_id, amount=left, reason=adv.reason,
+                    advance_date=adv.advance_date, note=adv.note,
+                    repaid=True, repaid_at=now))
+                break
+            left -= adv.amount
             adv.repaid    = True
             adv.repaid_at = now
 
+    rec.paid    = True
+    rec.paid_at = now
     db.session.commit()
     flash("ບັນທຶກການຈ່າຍເງິນເດືອນສໍາເລັດ", "success")
     return redirect(url_for("payroll.index", year=rec.year, month=rec.month))

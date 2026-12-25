@@ -5,6 +5,13 @@ from models import db, Expense, Sale
 
 expenses_bp = Blueprint("expenses", __name__)
 
+
+@expenses_bp.before_request
+def _accountant_only():
+    if current_user.is_authenticated and not current_user.is_accountant():
+        flash("ສິດທິ admin ຫຼື accountant ເທົ່ານັ້ນ", "danger")
+        return redirect(url_for("pos.pos_page"))
+
 EXPENSE_CATS = ["ຄ່າເຊົ່າ", "ຄ່ານໍ້າໄຟ", "ຄ່າຂົນສົ່ງ", "ຄ່າແຮງງານ", "ສິນຄ້າ/ວັດຖຸດິບ", "ທົ່ວໄປ"]
 
 

@@ -165,6 +165,9 @@ def index():
 @reports_bp.route("/export")
 @login_required
 def export_excel():
+    if not current_user.is_accountant():
+        flash("ສິດທິ admin ຫຼື accountant ເທົ່ານັ້ນ", "danger")
+        return redirect(url_for("pos.pos_page"))
     view = request.args.get("view", "daily")
     today = date.today()
 

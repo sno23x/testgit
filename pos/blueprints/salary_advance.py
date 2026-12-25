@@ -6,6 +6,13 @@ from models import db, SalaryAdvance, Employee
 salary_advance_bp = Blueprint("salary_advance", __name__)
 
 
+@salary_advance_bp.before_request
+def _accountant_only():
+    if current_user.is_authenticated and not current_user.is_accountant():
+        flash("ສິດທິ admin ຫຼື accountant ເທົ່ານັ້ນ", "danger")
+        return redirect(url_for("pos.pos_page"))
+
+
 @salary_advance_bp.route("/")
 @login_required
 def list_advances():
