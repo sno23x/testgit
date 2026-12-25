@@ -139,7 +139,7 @@ def dashboard():
     debt_today    = sum(s.total for s in sales_today if s.payment_type == "debt")
     tx_count      = len(sales_today)
 
-    # 12 ເດືອນຫຼ້າສຸດ, ເດືອນທີ່ບໍ່ມີບິນໃຫ້ເປັນ 0
+    # 12 ເດືອນລ່າສຸດ, ເດືອນທີ່ບໍ່ມີບິນໃຫ້ເປັນ 0
     n = today.year * 12 + today.month - 1
     months = [((n - i) // 12, (n - i) % 12 + 1) for i in range(11, -1, -1)]
     totals = {(int(r.y), int(r.m)): float(r.total) for r in db.session.query(

@@ -32,10 +32,10 @@
     <!-- ຍອດຂາຍລາຍເດືອນ -->
     <section class="card">
       <div class="dash-head">
-        <h2>ຍອດຂາຍ 12 ເດືອນຫຼ້າສຸດ</h2>
+        <h2>ຍອດຂາຍ 12 ເດືອນລ່າສຸດ</h2>
         {% if current_user.is_accountant() %}<a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a>{% endif %}
       </div>
-      <div class="px-3 pb-2" style="height:260px;"><canvas id="monthChart" role="img" aria-label="ກຣາຟຍອດຂາຍ 12 ເດືອນຫຼ້າສຸດ"></canvas></div>
+      <div class="px-3 pb-2" style="height:260px;"><canvas id="monthChart" role="img" aria-label="ກຣາຟຍອດຂາຍ 12 ເດືອນລ່າສຸດ"></canvas></div>
       <details class="px-3 pb-3">
         <summary class="text-muted">ເບິ່ງເປັນຕົວເລກ</summary>
         <table class="table table-sm mt-2 mb-0">
@@ -46,9 +46,9 @@
       </details>
     </section>
 
-    <!-- ບິນຫຼ້າສຸດ -->
+    <!-- ບິນລ່າສຸດ -->
     <section class="card">
-      <div class="dash-head"><h2>ບິນຫຼ້າສຸດ</h2></div>
+      <div class="dash-head"><h2>ບິນລ່າສຸດ</h2></div>
       <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead><tr>
