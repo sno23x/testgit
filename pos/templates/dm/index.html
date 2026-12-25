@@ -69,7 +69,7 @@
         {% endfor %}
       {% else %}
         <div class="text-center py-5 px-3" style="color:#8696a0;">
-          <div style="font-size:3rem;margin-bottom:10px;opacity:.5;">💬</div>
+          <div style="font-size:3rem;margin-bottom:10px;opacity:.5;">{% include 'icons/chat-bubble.svg' %}</div>
           <div style="font-weight:600;font-size:.9rem;margin-bottom:4px;">ຍັງບໍ່ມີຫ້ອງສົນທະນາ</div>
           <div style="font-size:.8rem;">ກົດ "ໃໝ່" ເພື່ອເລີ່ມ</div>
         </div>
@@ -355,8 +355,8 @@ function loadMessages(roomId, beforeId) {
       if (!data.messages.length && !beforeId) {
         container.innerHTML = `
           <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 20px;opacity:.6;">
-            <i class="bi bi-hand-wave" style="font-size:2rem;"></i>
-            <span style="font-size:.85rem;color:#667781;">ເລີ່ມສົນທະນາໄດ້ເລີຍ! 👋</span>
+            <span style="font-size:2rem;">{% include 'icons/wave-hello.svg' %}</span>
+            <span style="font-size:.85rem;color:#667781;">ເລີ່ມສົນທະນາໄດ້ເລີຍ!</span>
           </div>`;
         document.getElementById('loadMoreWrap').style.display = 'none';
         return;

@@ -384,3 +384,9 @@ DATABASE_URL=sqlite:///pos.db       # ຫຼື mysql+pymysql://...
 - SocketIO rooms: `chat_global` (group chat), `dm_<room_id>` (DM)
 - Webhook N8N: `pos.py/_post_webhook()` — ແຈ້ງເຕືອນຕອນຂາຍສຳເລັດ
 - Branch ພັດທະນາ: `claude/create-data-sales-website-hwTvV`
+
+---
+
+## ເຄຣດິດ
+
+Icons by IconSaga · iconsaga.com — `pos/templates/icons/`, ໃຊ້ຕາມ [IconSaga License](https://iconsaga.com/license). ຢ່າລຶບແຖວ comment ຢູ່ຕົ້ນໄຟລ໌ SVG.

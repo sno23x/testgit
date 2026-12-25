@@ -288,7 +288,7 @@
           </div>
         </div>
         <p class="text-center text-white small py-2 mb-0" style="background:rgba(0,0,0,.55);position:relative;z-index:2;">
-          <i class="bi bi-info-circle me-1"></i>ວາງ Barcode ໃນກອບ · ໃຊ້ + ຂະຫຍາຍໄກ · ⚡ ຖ້າແສງໜ້ອຍ
+          <i class="bi bi-info-circle me-1"></i>ວາງ Barcode ໃນກອບ · ໃຊ້ + ຂະຫຍາຍໄກ · {% include 'icons/lightning-strike.svg' %} ຖ້າແສງໜ້ອຍ
         </p>
         <div id="scanLastResult" class="text-center text-success small fw-semibold py-1"
              style="background:rgba(0,0,0,.55);min-height:1.6rem;position:relative;z-index:2;"></div>
@@ -352,7 +352,9 @@
         _lastScan = decodedText;
         _lastScanTime = now;
         if (navigator.vibrate) navigator.vibrate(80);
-        document.getElementById('scanLastResult').textContent = '✓ ' + decodedText.trim();
+        const scanResult = document.getElementById('scanLastResult');
+        scanResult.innerHTML = `{% include 'icons/checkmark.svg' %}`;
+        scanResult.append(' ' + decodedText.trim());
         _stopScanner();
         _scanModal.hide();
         if (_scanCallback) _scanCallback(decodedText.trim());

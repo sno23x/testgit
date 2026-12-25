@@ -101,62 +101,65 @@
 
 {% block scripts %}
 <script>
+const YES = `<span style="color:#15803d;--icon-accent:#bbf7d0;">{% include 'icons/success.svg' %}</span>`;
+const NO = `<span style="color:#b91c1c;--icon-accent:#fecaca;">{% include 'icons/close-circle.svg' %}</span>`;
+const NOTE = `<span style="color:#92400e;--icon-accent:#fcd34d;">{% include 'icons/warning.svg' %}</span>`;
 const ROLE_NOTES = {
   admin: {
     color: '#dc2626', icon: 'bi-shield-fill-check',
     title: 'ຜູ້ດູແລລະບົບ — ເຂົ້າໄດ້ທຸກສ່ວນ',
     items: [
-      '✅ ໜ້າຂາຍ POS',
-      '✅ ສິນຄ້າ / Stock (ເພີ່ມ, ແກ້ໄຂ, ລຶບ)',
-      '✅ ລູກຄ້າ',
-      '✅ ໜີ້ສິນ',
-      '✅ ລາຍຮັບ / ລາຍຈ່າຍ',
-      '✅ ລາຍງານການຂາຍ',
-      '✅ ເງິນເດືອນ & ເບີກລ່ວງໜ້າ',
-      '✅ ຈັດການພະນັກງານ',
-      '✅ ການຕັ້ງຄ່າລະບົບ',
-      '⚠️ ສາມາດມີຫຼາຍຄົນເປັນ admin ໄດ້',
+      `${YES} ໜ້າຂາຍ POS`,
+      `${YES} ສິນຄ້າ / Stock (ເພີ່ມ, ແກ້ໄຂ, ລຶບ)`,
+      `${YES} ລູກຄ້າ`,
+      `${YES} ໜີ້ສິນ`,
+      `${YES} ລາຍຮັບ / ລາຍຈ່າຍ`,
+      `${YES} ລາຍງານການຂາຍ`,
+      `${YES} ເງິນເດືອນ & ເບີກລ່ວງໜ້າ`,
+      `${YES} ຈັດການພະນັກງານ`,
+      `${YES} ການຕັ້ງຄ່າລະບົບ`,
+      `${NOTE} ສາມາດມີຫຼາຍຄົນເປັນ admin ໄດ້`,
     ]
   },
   cashier: {
     color: '#2563eb', icon: 'bi-cash-register',
     title: 'ແຄັດເຊຍ — ສິດຂາຍ ແລະ ຈັດການສິນຄ້າ',
     items: [
-      '✅ ໜ້າຂາຍ POS',
-      '✅ ສິນຄ້າ / Stock (ເພີ່ມ, ແກ້ໄຂ)',
-      '✅ ລູກຄ້າ (ເພີ່ມ, ແກ້ໄຂ)',
-      '✅ ໜີ້ສິນ (ເບິ່ງ ແລະ ຮັບຊຳລະ)',
-      '❌ ລາຍຮັບ / ລາຍຈ່າຍ',
-      '❌ ລາຍງານ',
-      '❌ ເງິນເດືອນ',
-      '❌ ຈັດການພະນັກງານ',
-      '❌ ການຕັ້ງຄ່າລະບົບ',
+      `${YES} ໜ້າຂາຍ POS`,
+      `${YES} ສິນຄ້າ / Stock (ເພີ່ມ, ແກ້ໄຂ)`,
+      `${YES} ລູກຄ້າ (ເພີ່ມ, ແກ້ໄຂ)`,
+      `${YES} ໜີ້ສິນ (ເບິ່ງ ແລະ ຮັບຊຳລະ)`,
+      `${NO} ລາຍຮັບ / ລາຍຈ່າຍ`,
+      `${NO} ລາຍງານ`,
+      `${NO} ເງິນເດືອນ`,
+      `${NO} ຈັດການພະນັກງານ`,
+      `${NO} ການຕັ້ງຄ່າລະບົບ`,
     ]
   },
   accountant: {
     color: '#16a34a', icon: 'bi-calculator',
     title: 'ບັນຊີ — ສິດເບິ່ງລາຍງານ ແລະ ການເງິນ',
     items: [
-      '❌ ໜ້າຂາຍ POS',
-      '❌ ສິນຄ້າ / Stock',
-      '✅ ລູກຄ້າ (ເບິ່ງ)',
-      '✅ ໜີ້ສິນ (ເບິ່ງ)',
-      '✅ ລາຍຮັບ / ລາຍຈ່າຍ',
-      '✅ ລາຍງານການຂາຍ',
-      '✅ ເງິນເດືອນ & ເບີກລ່ວງໜ້າ',
-      '❌ ຈັດການພະນັກງານ',
-      '❌ ການຕັ້ງຄ່າລະບົບ',
+      `${NO} ໜ້າຂາຍ POS`,
+      `${NO} ສິນຄ້າ / Stock`,
+      `${YES} ລູກຄ້າ (ເບິ່ງ)`,
+      `${YES} ໜີ້ສິນ (ເບິ່ງ)`,
+      `${YES} ລາຍຮັບ / ລາຍຈ່າຍ`,
+      `${YES} ລາຍງານການຂາຍ`,
+      `${YES} ເງິນເດືອນ & ເບີກລ່ວງໜ້າ`,
+      `${NO} ຈັດການພະນັກງານ`,
+      `${NO} ການຕັ້ງຄ່າລະບົບ`,
     ]
   },
   driver: {
     color: '#d97706', icon: 'bi-truck',
     title: 'ໂຊເຟີລົດ — ສິດເຂົ້າລະບົບເທົ່ານັ້ນ',
-    items: ['✅ Login ເຂົ້າລະບົບໄດ້', '❌ ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ']
+    items: [`${YES} Login ເຂົ້າລະບົບໄດ້`, `${NO} ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ`]
   },
   porter: {
     color: '#64748b', icon: 'bi-person-arms-up',
     title: 'ພະນັກງານແບກຫາມ — ສິດເຂົ້າລະບົບເທົ່ານັ້ນ',
-    items: ['✅ Login ເຂົ້າລະບົບໄດ້', '❌ ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ']
+    items: [`${YES} Login ເຂົ້າລະບົບໄດ້`, `${NO} ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ`]
   },
 };
 
@@ -174,7 +177,7 @@ function showRoleNote(role) {
     <div class="fw-semibold mb-1" style="color:${note.color};">
       <i class="bi ${note.icon} me-1"></i>${note.title}
     </div>
-    <ul class="mb-0 ps-3">
+    <ul class="list-unstyled mb-0">
       ${note.items.map(i => `<li style="line-height:1.7;">${i}</li>`).join('')}
     </ul>`;
 }

@@ -220,18 +220,18 @@
 
 <div class="no-print">
   <span class="fmt-label">ຮູບແບບ:</span>
-  <button id="btn-a5" class="btn-fmt active" onclick="doPrint('a5')">🖨 ພິມ A5</button>
-  <button id="btn-th"  class="btn-fmt"        onclick="doPrint('thermal')">🖨 ພິມ Thermal 80mm</button>
+  <button id="btn-a5" class="btn-fmt active" onclick="doPrint('a5')">{% include 'icons/printer.svg' %} ພິມ A5</button>
+  <button id="btn-th"  class="btn-fmt"        onclick="doPrint('thermal')">{% include 'icons/printer.svg' %} ພິມ Thermal 80mm</button>
   <div class="btn-sep"></div>
   {% if sale.voided %}
-  <span class="btn-voided-tag">✕ ຍົກເລີກແລ້ວ{% if sale.voided_at %} – {{ sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}</span>
+  <span class="btn-voided-tag">{% include 'icons/cross-mark.svg' %} ຍົກເລີກແລ້ວ{% if sale.voided_at %} – {{ sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}</span>
   {% else %}
   <form method="POST" action="/pos/void/{{ sale.id }}" style="margin:0;"
         onsubmit="return confirm('ຍົກເລີກບິນ {{ sale.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock ແລະ ບໍ່ໄລ່ເປັນລາຍຮັບ')">
-    <button type="submit" class="btn-void">🗑 ຍົກເລີກບິນ</button>
+    <button type="submit" class="btn-void">{% include 'icons/trash-can.svg' %} ຍົກເລີກບິນ</button>
   </form>
   {% endif %}
-  <button class="btn-close-w" onclick="window.close()">✕ ປິດ</button>
+  <button class="btn-close-w" onclick="window.close()">{% include 'icons/cross-mark.svg' %} ປິດ</button>
 </div>
 
 <div class="page-wrap">

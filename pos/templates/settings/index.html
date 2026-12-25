@@ -192,7 +192,7 @@
           ທີ່ມີ <strong>ລາຄາ THB</strong> ຄຳນວນໃໝ່ອັດຕະໂນມັດ ກົດປຸ່ມນີ້ໄດ້ເລີຍ.
         </p>
         <p class="small text-muted mb-3">
-          ⚠️ ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
+          <span style="color:#92400e;--icon-accent:#fcd34d;">{% include 'icons/warning.svg' %}</span> ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
         </p>
         <form method="POST" action="{{ url_for('settings.recalculate') }}"
               onsubmit="return confirm('ຄຳນວນລາຄາ LAK ໃໝ່ທັງໝົດ?\nRate: 1 ບາດ = {{ s.thb_to_lak }} ກີບ')">
@@ -248,7 +248,7 @@
                 1. ຕິດຕັ້ງ n8n → import <code>n8n_workflows/</code> ທັງ 2 ໄຟລ໌ →
                 2. ໃສ່ Webhook URL ໃນຊ່ອງລຸ່ມ →
                 3. ຕັ້ງຄ່າ Google Sheets &amp; WhatsApp ໃນ n8n ໂດຍກົງ.
-                <a href="/static/n8n_workflows/" target="_blank" class="ms-1">📥 Download workflows</a>
+                <a href="/static/n8n_workflows/" target="_blank" class="ms-1">{% include 'icons/download.svg' %} Download workflows</a>
               </div>
             </div>
 
@@ -293,7 +293,7 @@
 
             <div class="col-12 mt-1">
               <div class="p-3 rounded small" style="background:rgba(0,0,0,.05);">
-                <div class="fw-semibold mb-1">🔗 Daily Summary URL (ໃສ່ໃນ n8n Workflow 2):</div>
+                <div class="fw-semibold mb-1">{% include 'icons/link.svg' %} Daily Summary URL (ໃສ່ໃນ n8n Workflow 2):</div>
                 <code id="summaryUrl">{{ request.host_url }}pos/api/daily-summary{% if s.n8n_api_key %}?key={{ s.n8n_api_key }}{% endif %}</code>
               </div>
             </div>

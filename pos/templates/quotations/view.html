@@ -26,7 +26,7 @@
   {% endif %}
   {% if qt.status != 'cancelled' %}
   <form action="{{ url_for('quotations.cancel_quotation', qid=qt.id) }}" method="POST" class="d-inline"
-        onsubmit="return confirm('ຢືນຢັນຍົກເລີກໃບສະເໜີ {{ qt.quote_no }}?{% if qt.sale_id %}\n⚠ ບິນທີ່ສ້າງຈາກໃບສະເໜີນີ້ຈະຖືກຍົກເລີກ ແລະ ສິນຄ້າຈະກັບຄືນ stock ທັນທີ{% endif %}')">
+        onsubmit="return confirm('ຢືນຢັນຍົກເລີກໃບສະເໜີ {{ qt.quote_no }}?{% if qt.sale_id %}\nຄຳເຕືອນ: ບິນທີ່ສ້າງຈາກໃບສະເໜີນີ້ຈະຖືກຍົກເລີກ ແລະ ສິນຄ້າຈະກັບຄືນ stock ທັນທີ{% endif %}')">
     <button type="submit" class="btn btn-danger rounded-pill">
       <i class="bi bi-x-circle me-1"></i>ຍົກເລີກ
     </button>
