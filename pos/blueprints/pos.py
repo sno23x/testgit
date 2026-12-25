@@ -5,8 +5,9 @@ import threading
 import requests as _req
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
-from sqlalchemy import extract, func
+from sqlalchemy import func
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
+from blueprints.payroll import advance_left
 
 pos_bp = Blueprint("pos", __name__)
 
@@ -130,46 +131,59 @@ def next_sale_no():
 @pos_bp.route("/dashboard")
 @login_required
 def dashboard():
-    today = date.today()
-    sales_today = Sale.query.filter(
-        db.func.date(Sale.created_at) == today,
-        Sale.voided == False
-    ).all()
-    revenue_today = sum(s.total for s in sales_today if s.payment_type in ("cash", "transfer"))
-    debt_today    = sum(s.total for s in sales_today if s.payment_type == "debt")
-    tx_count      = len(sales_today)
+    # created_at ເກັບເປັນ UTC, ແຕ່ວັນ ແລະ ເດືອນຕ້ອງນັບຕາມເວລາລາວ
+    lao = timedelta(hours=7)
+    today = datetime.now(_TZ_LAO).date()
+    first_day, month_start = today - timedelta(days=13), today.replace(day=1)
+    since = datetime.combine(min(first_day, month_start), datetime.min.time()) - lao
+    sales = [((s.created_at + lao).date(), s) for s in
+             Sale.query.filter(Sale.voided == False, Sale.created_at >= since)]
 
-    # 12 ເດືອນລ່າສຸດ, ເດືອນທີ່ບໍ່ມີບິນໃຫ້ເປັນ 0
-    n = today.year * 12 + today.month - 1
-    months = [((n - i) // 12, (n - i) % 12 + 1) for i in range(11, -1, -1)]
-    totals = {(int(r.y), int(r.m)): float(r.total) for r in db.session.query(
-        extract("year",  Sale.created_at).label("y"),
-        extract("month", Sale.created_at).label("m"),
-        func.sum(Sale.total).label("total")
-    ).filter(Sale.voided == False, Sale.created_at >= date(*months[0], 1)).group_by("y", "m")}
-    monthly = [(y, m, totals.get((y, m), 0)) for y, m in months]
+    def received(day):
+        return sum(s.total for d, s in sales if d == day and s.payment_type != "debt")
 
-    debt_sales = Sale.query.filter_by(payment_type="debt", voided=False).all()
-    total_debt_outstanding = sum(s.debt_remaining for s in debt_sales)
-    low_stock = Product.query.filter(Product.stock_qty <= 5, Product.active == True).order_by(Product.stock_qty).all()
+    sales_today = [s for d, s in sales if d == today]
+    month_sales = [s for d, s in sales if d >= month_start]
+    days = [first_day + timedelta(days=i) for i in range(14)]
+    daily = [(d.strftime("%d/%m"), sum(s.total for x, s in sales if x == d)) for d in days]
 
-    month_sales = Sale.query.filter(
-        extract("year",  Sale.created_at) == today.year,
-        extract("month", Sale.created_at) == today.month,
-        Sale.voided == False
-    ).all()
-    cash_month     = sum(s.total for s in month_sales if s.payment_type == "cash")
-    transfer_month = sum(s.total for s in month_sales if s.payment_type == "transfer")
-    debt_month     = sum(s.total for s in month_sales if s.payment_type == "debt")
+    # ລູກຄ້າທີ່ຕ້ອງເກັບໜີ້: ລວມທຸກບິນທີ່ຍັງຄ້າງຂອງແຕ່ລະຄົນ
+    owing = {}
+    for s in Sale.query.filter_by(payment_type="debt", voided=False):
+        left = s.debt_remaining
+        if left > 0:
+            o = owing.setdefault(s.customer_id, {"customer": s.customer, "total": 0, "bills": 0, "days": 0})
+            o["total"] += left
+            o["bills"] += 1
+            o["days"] = max(o["days"], (today - (s.created_at + lao).date()).days)
+    debtors = sorted(owing.values(), key=lambda o: -o["total"])
 
-    recent_sales = Sale.query.filter_by(voided=False).order_by(Sale.created_at.desc()).limit(10).all()
+    top = {}
+    for s in month_sales:
+        for i in s.items:
+            if i.product:
+                top[i.product.name] = top.get(i.product.name, 0) + i.subtotal
+
+    # ຂໍ້ມູນເງິນເດືອນ: ສະເພາະ admin ແລະ accountant
+    advances = []
+    if current_user.is_accountant():
+        advances = [advance_left(e, today) for e in Employee.query.filter(
+            Employee.active == True, Employee.base_salary > 0
+        ).order_by(Employee.name) if e.pay_type != "daily"]
+
+    recent = Sale.query.filter_by(voided=False).order_by(Sale.created_at.desc()).limit(6).all()
 
     return render_template("dashboard.html",
-        revenue_today=revenue_today, debt_today=debt_today,
-        tx_count=tx_count, total_debt_outstanding=total_debt_outstanding,
-        low_stock=low_stock, monthly=monthly,
-        cash_month=cash_month, transfer_month=transfer_month, debt_month=debt_month,
-        recent_sales=recent_sales)
+        received_today=received(today), received_yesterday=received(today - timedelta(days=1)),
+        bills_today=len(sales_today),
+        debt_today=sum(s.total for s in sales_today if s.payment_type == "debt"),
+        daily=daily,
+        month_split=[sum(s.total for s in month_sales if s.payment_type == t) for t in ("cash", "transfer", "debt")],
+        debtors=debtors, debt_total=sum(o["total"] for o in debtors),
+        recent_sales=[(s, s.created_at + lao) for s in recent],
+        low_stock=Product.query.filter(Product.stock_qty <= 5, Product.active == True).order_by(Product.stock_qty).all(),
+        top_products=sorted(top.items(), key=lambda p: -p[1])[:5],
+        advances=advances)
 
 
 # ──────────────── POS page ────────────────

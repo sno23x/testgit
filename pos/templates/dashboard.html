@@ -2,99 +2,82 @@
 {% block title %}ໜ້າຫຼັກ{% endblock %}
 {% block page_title %}ໜ້າຫຼັກ{% endblock %}
 
-{% macro kip(v) %}{{ "{:,.0f}".format(v) }} <small>ກີບ</small>{% endmacro %}
+{% macro n(v) %}{{ "{:,.0f}".format(v) }}{% endmacro %}
 
 {% block content %}
 <div class="dash">
 
   <!-- ວັນນີ້ -->
-  <section class="card span dash-today">
+  <section class="dash-hero">
     <div>
-      <div class="dash-lbl">ຮັບເງິນວັນນີ້</div>
-      <div class="dash-hero">{{ kip(revenue_today) }}</div>
+      <div>ຮັບເງິນວັນນີ້</div>
+      <div class="dash-big num">{{ n(received_today) }} <small>ກີບ</small></div>
+      <div class="dash-pill num">ມື້ວານ {{ n(received_yesterday) }}</div>
+      <div class="dash-mini">
+        <span>ບິນວັນນີ້<b>{{ bills_today }}</b></span>
+        <span>ຈັດສົ່ງວັນນີ້<b class="num">{{ n(debt_today) }}</b></span>
+      </div>
     </div>
     <div>
-      <div class="dash-lbl">ບິນວັນນີ້</div>
-      <div class="dash-num">{{ tx_count }} <small>ບິນ</small></div>
-    </div>
-    <div>
-      <div class="dash-lbl">ຈັດສົ່ງ (ຄ້າງຊຳລະ) ວັນນີ້</div>
-      <div class="dash-num">{{ kip(debt_today) }}</div>
-    </div>
-    <div>
-      <div class="dash-lbl">ໜີ້ຄ້າງທັງໝົດ</div>
-      <div class="dash-num">{{ kip(total_debt_outstanding) }}</div>
-      <a href="{{ url_for('debts.list_debts') }}">ເບິ່ງໜີ້ສິນ</a>
+      <div>ຍອດຂາຍ 14 ວັນລ່າສຸດ</div>
+      <div class="dash-chart"><canvas id="dayChart" role="img" aria-label="ກຣາຟຍອດຂາຍ 14 ວັນລ່າສຸດ: {% for d, v in daily %}{{ d }} {{ n(v) }}{{ ', ' if not loop.last }}{% endfor %}"></canvas></div>
     </div>
   </section>
 
-  <div class="d-grid gap-3">
-    <!-- ຍອດຂາຍລາຍເດືອນ -->
+  <div>
+    <!-- ລູກຄ້າທີ່ຕ້ອງເກັບໜີ້ -->
     <section class="card">
-      <div class="dash-head">
-        <h2>ຍອດຂາຍ 12 ເດືອນລ່າສຸດ</h2>
-        {% if current_user.is_accountant() %}<a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a>{% endif %}
-      </div>
-      <div class="px-3 pb-2" style="height:260px;"><canvas id="monthChart" role="img" aria-label="ກຣາຟຍອດຂາຍ 12 ເດືອນລ່າສຸດ"></canvas></div>
-      <details class="px-3 pb-3">
-        <summary class="text-muted">ເບິ່ງເປັນຕົວເລກ</summary>
-        <table class="table table-sm mt-2 mb-0">
-          {% for y, m, total in monthly|reverse %}
-          <tr><td>{{ m }}/{{ y }}</td><td class="text-end">{{ "{:,.0f}".format(total) }} ກີບ</td></tr>
-          {% endfor %}
-        </table>
-      </details>
-    </section>
-
-    <!-- ບິນລ່າສຸດ -->
-    <section class="card">
-      <div class="dash-head"><h2>ບິນລ່າສຸດ</h2></div>
-      <div class="table-responsive">
-        <table class="table table-hover mb-0">
-          <thead><tr>
-            <th>ເລກບິນ</th><th class="col-hide-mobile">ລູກຄ້າ</th><th>ຊຳລະ</th>
-            <th class="text-end">ລວມ (ກີບ)</th><th class="col-hide-mobile text-end">ເວລາ</th>
-          </tr></thead>
-          <tbody>
-            {% for s in recent_sales %}
-            <tr>
-              <td><a href="{{ url_for('pos.receipt', sale_id=s.id) }}" target="_blank">{{ s.sale_no }}</a></td>
-              <td class="col-hide-mobile">{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }}</td>
-              <td>{{ {'cash': 'ເງິນສົດ', 'transfer': 'ໂອນເງິນ'}.get(s.payment_type, 'ຈັດສົ່ງ') }}</td>
-              <td class="text-end fw-semibold">{{ "{:,.0f}".format(s.total) }}</td>
-              <td class="col-hide-mobile text-end text-muted">{{ s.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5" class="text-center text-muted py-4">ຍັງບໍ່ມີບິນ</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <div class="d-grid gap-3">
-    <a href="{{ url_for('pos.pos_page') }}" class="btn btn-primary btn-lg py-3 d-flex align-items-center justify-content-center gap-2">
-      {% include 'icons/shopping-cart.svg' %}ເປີດໜ້າຂາຍ
-    </a>
-
-    <!-- ວິທີຊຳລະເດືອນນີ້ -->
-    {% set month_total = cash_month + transfer_month + debt_month %}
-    {% set parts = [('ເງິນສົດ', cash_month, 1), ('ໂອນເງິນ', transfer_month, 2), ('ຈັດສົ່ງ (ຄ້າງຊຳລະ)', debt_month, 3)] %}
-    <section class="card">
-      <div class="dash-head"><h2>ຍອດຂາຍເດືອນນີ້</h2></div>
-      <div class="px-3 dash-num">{{ kip(month_total) }}</div>
-      {% if month_total %}
-      <div class="pay-split" aria-hidden="true">
-        {% for name, v, n in parts if v %}<span style="flex:{{ v }} 0 0;background:var(--chart-{{ n }});"></span>{% endfor %}
-      </div>
-      {% endif %}
+      <div class="dash-head"><h2>ລູກຄ້າຕ້ອງເກັບໜີ້</h2><a href="{{ url_for('debts.list_debts') }}">ທັງໝົດ {{ debtors|length }} ຄົນ</a></div>
+      <div class="px-3 dash-num text-danger num">{{ n(debt_total) }} <small>ກີບ</small></div>
       <ul class="dash-list">
-        {% for name, v, n in parts %}
-        <li><span><i class="key" style="background:var(--chart-{{ n }});"></i>{{ name }}</span><strong class="num">{{ "{:,.0f}".format(v) }}</strong></li>
+        {% for o in debtors[:6] %}
+        <li>
+          <span>{% if o.customer %}<a href="{{ url_for('customers.customer_detail', cid=o.customer.id) }}">{{ o.customer.name }}</a>{% else %}ລູກຄ້າທົ່ວໄປ{% endif %}
+            <br><span class="dash-lbl">{{ o.bills }} ບິນ · ເກົ່າສຸດ {{ o.days }} ວັນ</span></span>
+          <strong class="num">{{ n(o.total) }}</strong>
+        </li>
+        {% else %}
+        <li class="text-muted">ບໍ່ມີລູກຄ້າຄ້າງໜີ້</li>
         {% endfor %}
       </ul>
     </section>
+
+    <!-- ວິທີຊຳລະເດືອນນີ້ -->
+    {% set parts = ['ເງິນສົດ', 'ໂອນເງິນ', 'ຈັດສົ່ງ (ຄ້າງຊຳລະ)'] %}
+    <section class="card">
+      <div class="dash-head"><h2>ຍອດຂາຍເດືອນນີ້</h2>{% if current_user.is_accountant() %}<a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a>{% endif %}</div>
+      <div class="px-3 dash-num num">{{ n(month_split|sum) }} <small>ກີບ</small></div>
+      {% if month_split|sum %}
+      <div class="pay-split" aria-hidden="true">
+        {% for v in month_split %}{% if v %}<span style="flex:{{ v }} 0 0;background:var(--chart-{{ loop.index }});"></span>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      <ul class="dash-list">
+        {% for v in month_split %}
+        <li><span><i class="key" style="background:var(--chart-{{ loop.index }});"></i>{{ parts[loop.index0] }}</span><strong class="num">{{ n(v) }}</strong></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div>
+    {% if current_user.is_accountant() %}
+    <!-- ຍອດເບີກລ່ວງໜ້າທີ່ຍັງເຫຼືອ -->
+    <section class="card">
+      <div class="dash-head"><h2>ພະນັກງານຍັງເບີກໄດ້</h2><a href="{{ url_for('salary_advance.add_advance') }}">ເບີກເງິນ</a></div>
+      <ul class="dash-list">
+        {% for a in advances %}
+        <li>
+          <span><a href="{{ url_for('salary_advance.list_advances', emp=a.emp.id) }}">{{ a.emp.name }}</a>
+            <br><span class="dash-lbl">{% if a.paid %}ຈ່າຍເງິນເດືອນນີ້ແລ້ວ{% else %}ເງິນເດືອນ {{ n(a.salary) }}{% if a.absent %} (ຂາດ {{ a.absent }} ວັນ){% endif %}{% if a.owed %} · ເບີກແລ້ວ {{ n(a.owed) }}{% endif %}{% endif %}</span></span>
+          <strong class="num {{ 'text-success' if a.left else 'text-danger' }}">{{ n(a.left) }}</strong>
+        </li>
+        {% else %}
+        <li class="text-muted">ຍັງບໍ່ມີພະນັກງານລາຍເດືອນທີ່ຕັ້ງເງິນເດືອນໄວ້</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
 
     <!-- ສິນຄ້າໃກ້ໝົດ -->
     <section class="card">
@@ -103,7 +86,7 @@
         {% if current_user.can_manage_products() and low_stock %}<a href="{{ url_for('products.list_products', stock='low') }}">ທັງໝົດ {{ low_stock|length }}</a>{% endif %}
       </div>
       <ul class="dash-list">
-        {% for p in low_stock[:8] %}
+        {% for p in low_stock[:6] %}
         <li><span>{{ p.name }}</span>
           <span class="stock-badge {{ 'stock-out' if p.stock_qty <= 0 else 'stock-low' }}">{% if p.stock_qty <= 0 %}ໝົດ{% else %}ເຫຼືອ {{ p.stock_qty|round(2)|string|replace('.0', '') }} {{ p.unit }}{% endif %}</span></li>
         {% else %}
@@ -112,22 +95,54 @@
       </ul>
     </section>
   </div>
+
+  <div>
+    <!-- ບິນລ່າສຸດ -->
+    <section class="card">
+      <div class="dash-head"><h2>ບິນລ່າສຸດ</h2></div>
+      <ul class="dash-list">
+        {% for s, at in recent_sales %}
+        <li>
+          <span><a href="{{ url_for('pos.receipt', sale_id=s.id) }}" target="_blank">{{ s.sale_no }}</a>
+            <br><span class="dash-lbl">{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }} · {{ at.strftime('%d/%m %H:%M') }}</span></span>
+          <span class="text-end"><strong class="num">{{ n(s.total) }}</strong>
+            <br><span class="badge {{ {'cash': 'tone-ok', 'transfer': 'tone-info'}.get(s.payment_type, 'tone-warn') }}">{{ {'cash': 'ເງິນສົດ', 'transfer': 'ໂອນເງິນ'}.get(s.payment_type, 'ຈັດສົ່ງ') }}</span></span>
+        </li>
+        {% else %}
+        <li class="text-muted">ຍັງບໍ່ມີບິນ</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if top_products %}
+    <!-- ສິນຄ້າຂາຍດີ -->
+    <section class="card">
+      <div class="dash-head"><h2>ສິນຄ້າຂາຍດີເດືອນນີ້</h2></div>
+      <ul class="top-bars">
+        {% for name, v in top_products %}
+        <li><span>{{ name }}</span><strong class="num">{{ n(v) }}</strong><i style="width:{{ (100 * v / (top_products[0][1] or 1))|round(1) }}%"></i></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js', v='green2') }}"></script>
 <script>
-const monthChart = new Chart(document.getElementById('monthChart'), {
+const daily = {{ daily | tojson }};
+const dayChart = new Chart(document.getElementById('dayChart'), {
   type: 'bar',
-  data: {
-    labels: {{ monthly | map('first') | list | tojson }}.map((y, i) => {{ monthly | map(attribute=1) | list | tojson }}[i] + '/' + String(y).slice(2)),
-    datasets: [{ data: {{ monthly | map('last') | list | tojson }}, maxBarThickness: 24, borderRadius: 4 }]
-  },
+  data: { labels: daily.map(d => d[0]), datasets: [{ data: daily.map(d => d[1]), maxBarThickness: 26, borderRadius: 4 }] },
   options: barOptions()
 });
-paintChart(monthChart);
-document.addEventListener('themechange', () => paintChart(monthChart));
+// ວັນນີ້ (ແທ່ງສຸດທ້າຍ) ເປັນສີເຫຼືອງ
+paintChart(dayChart, {
+  bar: daily.map((d, i) => i === daily.length - 1 ? '#ffd66b' : 'rgba(255,255,255,.6)'),
+  text: '#fff', grid: 'rgba(255,255,255,.16)'
+});
 </script>
 {% endblock %}

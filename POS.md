@@ -251,6 +251,8 @@ net_salary     = base_salary - absent_deduct + (ot_hours × ot_rate) + bonus - o
 net_salary     = max(0, net_salary)
 ```
 
+**ຍອດທີ່ພະນັກງານຍັງເບີກໄດ້** (dashboard, ສະເພາະ admin ແລະ accountant, `advance_left()` ໃນ `payroll.py`): ເງິນເດືອນຫຼັງຫັກວັນຂາດ − ເບີກລ່ວງໜ້າທີ່ຍັງຄ້າງ. ບໍ່ລວມພະນັກງານລາຍວັນ.
+
 ---
 
 ### StockIn

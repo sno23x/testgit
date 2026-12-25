@@ -14,6 +14,32 @@ def _accountant_only():
         return redirect(url_for("pos.pos_page"))
 
 
+def advance_left(emp, today):
+    """ຍອດທີ່ພະນັກງານລາຍເດືອນຍັງເບີກໄດ້ໃນເດືອນນີ້ =
+    ເງິນເດືອນ (ຫັກວັນຂາດແລ້ວ) - ເບີກລ່ວງໜ້າທີ່ຍັງຄ້າງ"""
+    rec = PayrollRecord.query.filter_by(
+        employee_id=emp.id, year=today.year, month=today.month).first()
+    if not rec:
+        att = Attendance.query.filter(
+            Attendance.employee_id == emp.id,
+            db.extract("year",  Attendance.date) == today.year,
+            db.extract("month", Attendance.date) == today.month).all()
+        rec = PayrollRecord(
+            base_salary=emp.base_salary, ot_rate=emp.ot_rate,
+            working_days=calendar.monthrange(today.year, today.month)[1],
+            absent_days=sum(1 for a in att if a.status == "absent"),
+            ot_hours=sum(a.ot_hours or 0 for a in att))
+        rec.calc_net()
+    salary = rec.net_salary + rec.advance_deduction
+    owed = sum(a.amount for a in SalaryAdvance.query.filter_by(employee_id=emp.id, repaid=False))
+    # ສ່ວນທີ່ຈະຫັກໃນໃບເງິນເດືອນຂອງເດືອນອື່ນຢູ່ແລ້ວ ບໍ່ນັບຊ້ຳ
+    owed -= sum(r.advance_deduction or 0 for r in PayrollRecord.query.filter_by(
+        employee_id=emp.id, paid=False) if (r.year, r.month) != (today.year, today.month))
+    owed = max(0, owed)
+    return {"emp": emp, "salary": salary, "absent": rec.absent_days or 0, "owed": owed,
+            "paid": bool(rec.paid), "left": 0 if rec.paid else max(0, salary - owed)}
+
+
 # ──────────────── Attendance ────────────────
 @payroll_bp.route("/attendance", methods=["GET", "POST"])
 @login_required

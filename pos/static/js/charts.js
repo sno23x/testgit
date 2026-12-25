@@ -18,11 +18,12 @@ function barOptions() {
   };
 }
 
-function paintChart(chart) {
-  const o = chart.options, muted = cssVar('--muted');
-  chart.data.datasets[0].backgroundColor = cssVar('--chart-1');
+// c: ສີສະເພາະ ເວລາກຣາຟຢູ່ເທິງພື້ນສີ (ແຖບໃຫຍ່ໃນ dashboard)
+function paintChart(chart, c = {}) {
+  const o = chart.options, muted = c.text || cssVar('--muted');
+  chart.data.datasets[0].backgroundColor = c.bar || cssVar('--chart-1');
   for (const s of [o.scales.x, o.scales.y]) s.ticks = { ...s.ticks, color: muted, font: { family: 'Noto Sans Lao', size: 13 } };
-  o.scales.y.grid = { color: cssVar('--chart-grid') };
+  o.scales.y.grid = { color: c.grid || cssVar('--chart-grid') };
   o.plugins.tooltip.titleFont = o.plugins.tooltip.bodyFont = { family: 'Noto Sans Lao', size: 13 };
   chart.update('none');
   document.fonts.load('13px "Noto Sans Lao"', 'ກີບ').then(() => chart.update('none'));

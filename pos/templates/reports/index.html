@@ -193,7 +193,7 @@
 {% block scripts %}
 {% if view == 'yearly' and chart_labels %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js', v='green2') }}"></script>
 <script>
 const yearChart = new Chart(document.getElementById('yearChart'), {
   type: 'bar',
