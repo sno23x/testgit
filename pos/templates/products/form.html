@@ -150,7 +150,7 @@
                 <div class="flex-grow-1">
                   <input type="file" name="image" class="form-control form-control-sm"
                          accept="image/*" onchange="previewImg(this)"/>
-                  <div class="form-text">PNG, JPG, WEBP (ຂະໜາດສູງສຸດ 5 MB)</div>
+                  <div class="form-text">PNG, JPG, WEBP – ລະບົບຫຍໍ້ຮູບໃຫຍ່ໃຫ້ອັດຕະໂນມັດ</div>
                 </div>
               </div>
             </div>
@@ -240,16 +240,39 @@ window.addEventListener('load', () => { calcKip(); calcCostKip(); });
 
 function setUnit(u) { document.getElementById('unitInput').value = u; }
 
-function previewImg(input) {
-  if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const el = document.getElementById('imgPreview');
-      el.outerHTML = `<img id="imgPreview" src="${e.target.result}"
-        class="rounded border" style="width:80px;height:80px;object-fit:cover;"/>`;
-    };
-    reader.readAsDataURL(input.files[0]);
+// ຫຍໍ້ຮູບໃນເຄື່ອງກ່ອນອັບໂຫຼດ: ດ້ານຍາວບໍ່ເກີນ 800px
+async function previewImg(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const btn = input.form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try {
+    await img.decode();
+    const scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+    if (scale < 1 || file.size > 300 * 1024) {
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';   // PNG ພື້ນໃສ → ພື້ນຂາວ
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+      input.files = dt.files;
+    }
+    img.id = 'imgPreview';
+    img.className = 'rounded border';
+    img.style.cssText = 'width:80px;height:80px;object-fit:contain;background:#fff;';
+    document.getElementById('imgPreview').replaceWith(img);
+  } catch (e) {
+    input.value = '';
+    alert('ເປີດຮູບນີ້ບໍ່ໄດ້ ກະລຸນາໃຊ້ຮູບ JPG, PNG ຫຼື WEBP');
   }
+  btn.disabled = false;
 }
 
 // ──── Product name duplicate check ────

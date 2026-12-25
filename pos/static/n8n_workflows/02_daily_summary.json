@@ -1,5 +1,5 @@
 {
-  "name": "POS — 02 Daily Summary 18:30",
+  "name": "POS — 02 Daily Summary 17:30",
   "nodes": [
     {
       "parameters": {
@@ -7,13 +7,13 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "30 18 * * *"
+              "expression": "30 17 * * *"
             }
           ]
         }
       },
       "id": "b1b2c3d4-0002-0002-0002-000000000001",
-      "name": "Schedule — 18:30 Daily",
+      "name": "Schedule — 17:30 Daily",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1,
       "position": [240, 300]
@@ -100,7 +100,7 @@
     }
   ],
   "connections": {
-    "Schedule — 18:30 Daily": {
+    "Schedule — 17:30 Daily": {
       "main": [
         [{"node": "Fetch Daily Summary", "type": "main", "index": 0}]
       ]
@@ -115,11 +115,12 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "timezone": "Asia/Bangkok"
   },
   "staticData": null,
   "_readme": [
-    "=== POS Workflow 2: Daily Summary at 18:30 ===",
+    "=== POS Workflow 2: Daily Summary at 17:30 ===",
     "SETUP STEPS:",
     "1. Import this file into n8n",
     "2. In 'Fetch Daily Summary' node: replace YOUR_POS_URL with your server URL",
@@ -128,7 +129,7 @@
     "3. In 'Google Sheets — Daily': connect your Google account + set Sheet ID",
     "   Create columns: ວັນທີ | ບິນທັງໝົດ | ລາຍຮັບລວມ | ເງິນສົດ | ໂອນເງິນ | ຄ້າງຊຳລະ | ຈຳນວນຄ້າງ (ບິນ)",
     "4. In 'WhatsApp — Summary': replace phone + apikey (same as workflow 1)",
-    "5. Cron runs at 18:30 every day (30 18 * * *)",
+    "5. Cron runs at 17:30 every day (30 17 * * *)",
     "   To change time: edit the cron expression in Schedule node",
     "6. Activate the workflow"
   ]

@@ -491,16 +491,17 @@ def api_daily_summary():
     if api_key and request.args.get("key") != api_key:
         return jsonify({"error": "unauthorized"}), 401
 
-    sel_date = request.args.get("date") or date.today().isoformat()
+    today = datetime.now(_TZ_LAO).date()
     try:
-        d = date.fromisoformat(sel_date)
+        d = date.fromisoformat(request.args.get("date") or today.isoformat())
     except ValueError:
-        d = date.today()
+        d = today
 
     rate = _get_rate()
 
+    # created_at ເກັບເປັນ UTC, ແຕ່ນັບວັນຕາມເວລາລາວ
     sales = Sale.query.filter(
-        func.date(Sale.created_at) == d,
+        func.date(Sale.created_at, "+7 hours") == d,
         Sale.voided == False
     ).all()
 
