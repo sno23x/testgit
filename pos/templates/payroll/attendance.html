@@ -19,7 +19,7 @@
   </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<div class="card border-0">
   <form method="POST">
     <div class="table-responsive">
       <table class="table table-hover mb-0">
@@ -38,7 +38,7 @@
             <td class="fw-semibold">
               {{ emp.name }}
               {% if emp.pay_type == 'daily' %}
-              <span class="badge ms-1" style="background:#fef9c3;color:#854d0e;font-size:.7rem;">
+              <span class="badge ms-1 tone-warn" style="font-size:.7rem;">
                 ລາຍວັນ {{ "{:,.0f}".format(emp.daily_rate) }}₭
               </span>
               {% endif %}

@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wdth,wght@100,300;100,400;100,600;100,700&display=swap" rel="stylesheet"/>
+  <script>if (localStorage.getItem('darkMode') === '1') document.documentElement.classList.add('dark');</script>
   <style id="dyn-page">@page { size: A5 portrait; margin: 0; }</style>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -18,39 +19,41 @@
       background: #f0f2f5;
     }
 
+    @media screen { html.dark body { background: #121a17; } }
+
     /* ── Toolbar ── */
     .no-print {
       position: sticky; top: 0; z-index: 100;
-      background: #1e293b;
+      background: #0c4a3e;
       padding: 10px 16px;
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
-    .fmt-label { color: #94a3b8; font-size: 9pt; }
+    .fmt-label { color: #c3dcd4; font-size: 9pt; }
     .btn-fmt {
       padding: 6px 18px; cursor: pointer;
-      border: 1.5px solid #475569; border-radius: 6px;
-      background: transparent; color: #94a3b8;
+      border: 1.5px solid #4b7d71; border-radius: 6px;
+      background: transparent; color: #c3dcd4;
       font-family: inherit; font-size: 9.5pt; transition: all 0.15s;
     }
-    .btn-fmt.active, .btn-fmt:hover { background: #3b82f6; border-color: #3b82f6; color: #fff; }
-    .btn-sep { width: 1px; height: 20px; background: #334155; flex-shrink: 0; }
+    .btn-fmt.active, .btn-fmt:hover { background: #1c7a64; border-color: #1c7a64; color: #fff; }
+    .btn-sep { width: 1px; height: 20px; background: #4b7d71; flex-shrink: 0; }
     .btn-close-w {
       margin-left: auto; padding: 6px 16px; cursor: pointer;
-      border: 1.5px solid #475569; border-radius: 6px;
-      background: transparent; color: #94a3b8;
+      border: 1.5px solid #4b7d71; border-radius: 6px;
+      background: transparent; color: #c3dcd4;
       font-family: inherit; font-size: 9.5pt;
     }
-    .btn-close-w:hover { background: #374151; color: #fff; }
+    .btn-close-w:hover { background: #1c7a64; color: #fff; }
     .btn-void {
       padding: 6px 16px; cursor: pointer;
-      border: 1.5px solid #dc2626; border-radius: 6px;
-      background: #dc2626; color: #fff;
+      border: 1.5px solid #b5443b; border-radius: 6px;
+      background: #b5443b; color: #fff;
       font-family: inherit; font-size: 9.5pt;
     }
-    .btn-void:hover { background: #b91c1c; border-color: #b91c1c; }
+    .btn-void:hover { background: #9c372f; border-color: #9c372f; }
     .btn-voided-tag {
       padding: 6px 16px; border-radius: 6px;
-      background: #dc2626; color: #fff;
+      background: #b5443b; color: #fff;
       font-size: 9.5pt;
     }
 

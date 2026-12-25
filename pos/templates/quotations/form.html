@@ -6,10 +6,10 @@
 <div class="row g-3">
   <!-- Left: product search -->
   <div class="col-lg-6">
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0">
       <div class="card-body pb-2">
         <div class="input-group mb-3">
-          <span class="input-group-text" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:0;">
+          <span class="input-group-text">
             <i class="bi bi-search"></i>
           </span>
           <input type="text" id="productSearch" class="form-control form-control-lg fw-semibold"
@@ -44,20 +44,19 @@
 
   <!-- Right: quotation items -->
   <div class="col-lg-6">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header d-flex justify-content-between align-items-center py-2"
-           style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;">
+    <div class="card border-0">
+      <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span class="fw-bold">
           <i class="bi bi-file-earmark-text me-2"></i>
           {% if edit_qt %}ແກ້ໄຂ {{ edit_qt.quote_no }}{% else %}ໃບສະເໜີລາຄາ{% endif %}
         </span>
         <div class="d-flex gap-2">
           {% if edit_qt %}
-          <a href="{{ url_for('quotations.view_quotation', qid=edit_qt.id) }}" class="btn btn-sm btn-outline-light">
+          <a href="{{ url_for('quotations.view_quotation', qid=edit_qt.id) }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> ກັບຄືນ
           </a>
           {% endif %}
-          <button class="btn btn-sm btn-outline-light" onclick="clearAll()"><i class="bi bi-trash"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="clearAll()"><i class="bi bi-trash"></i></button>
         </div>
       </div>
 
@@ -164,8 +163,7 @@ function searchProducts(q) {
         return;
       }
       div.innerHTML = products.map(p => `
-        <div class="d-flex align-items-center gap-3 p-2 rounded mb-1 border"
-             style="cursor:pointer;" onclick='addProduct(${JSON.stringify(p)})'>
+        <div class="d-flex align-items-center gap-3 p-2 rounded mb-1 border" style="cursor:pointer;" onclick='addProduct(${JSON.stringify(p)})'>
           <div class="flex-grow-1">
             <div class="fw-semibold small">${p.name}</div>
             <small class="text-muted">${p.unit} – ${Number(p.sell_price||0).toLocaleString()} ກີບ</small>

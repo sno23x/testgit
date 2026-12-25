@@ -3,37 +3,18 @@
 {% block page_title %}ລາຍງານຍອດຂາຍ{% endblock %}
 
 {% block content %}
-<style>
-.toolbar-btn{
-  border-radius:10px;font-weight:600;font-size:.82rem;
-  padding:6px 14px;display:inline-flex;align-items:center;gap:5px;
-  transition:all .18s;border:none;white-space:nowrap;
-}
-.toolbar-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.18);}
-.view-pill{
-  border-radius:20px;font-size:.78rem;font-weight:600;
-  padding:5px 16px;border-width:1.5px;transition:all .18s;
-  text-decoration:none;display:inline-block;
-}
-.view-pill:hover{transform:translateY(-1px);}
-.view-pill.active{color:#fff;border-color:transparent;}
-</style>
-
 <!-- View tabs -->
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
   <a href="{{ url_for('reports.index', view='daily') }}"
-     class="view-pill {{ 'active' if view == 'daily' else 'btn-outline-secondary' }}"
-     style="{{ 'background:linear-gradient(135deg,#6366f1,#8b5cf6);' if view == 'daily' else '' }}">
+     class="view-pill {{ 'active' if view == 'daily' }}">
     <i class="bi bi-calendar-day me-1"></i>ລາຍວັນ
   </a>
   <a href="{{ url_for('reports.index', view='monthly') }}"
-     class="view-pill {{ 'active' if view == 'monthly' else 'btn-outline-secondary' }}"
-     style="{{ 'background:linear-gradient(135deg,#6366f1,#8b5cf6);' if view == 'monthly' else '' }}">
+     class="view-pill {{ 'active' if view == 'monthly' }}">
     <i class="bi bi-calendar-month me-1"></i>ລາຍເດືອນ
   </a>
   <a href="{{ url_for('reports.index', view='yearly') }}"
-     class="view-pill {{ 'active' if view == 'yearly' else 'btn-outline-secondary' }}"
-     style="{{ 'background:linear-gradient(135deg,#6366f1,#8b5cf6);' if view == 'yearly' else '' }}">
+     class="view-pill {{ 'active' if view == 'yearly' }}">
     <i class="bi bi-calendar-range me-1"></i>ລາຍປີ
   </a>
 
@@ -42,24 +23,22 @@
       <input type="hidden" name="view" value="{{ view }}"/>
       <input type="hidden" name="show_voided" value="{{ '1' if show_voided else '0' }}"/>
       {% if view == 'daily' %}
-      <input type="date" name="date" class="form-control form-control-sm rounded-pill shadow-sm w-auto"
+      <input type="date" name="date" class="form-control form-control-sm w-auto"
              value="{{ sel_date }}" onchange="this.form.submit()"/>
       {% elif view == 'monthly' %}
-      <input type="month" name="month" class="form-control form-control-sm rounded-pill shadow-sm w-auto"
+      <input type="month" name="month" class="form-control form-control-sm w-auto"
              value="{{ sel_month }}" onchange="this.form.submit()"/>
       {% else %}
-      <input type="number" name="year" class="form-control form-control-sm rounded-pill shadow-sm"
+      <input type="number" name="year" class="form-control form-control-sm"
              style="width:100px;" value="{{ sel_year }}" min="2020" max="2099" onchange="this.form.submit()"/>
       {% endif %}
     </form>
     <a href="?view={{ view }}&show_voided={{ '0' if show_voided else '1' }}{%- if view == 'daily' %}&date={{ sel_date }}{%- elif view == 'monthly' %}&month={{ sel_month }}{%- else %}&year={{ sel_year }}{% endif %}"
-       class="toolbar-btn {{ 'text-white' if show_voided else '' }}"
-       style="{{ 'background:linear-gradient(135deg,#ef4444,#dc2626);' if show_voided else 'background:var(--bs-tertiary-bg);color:var(--bs-body-color);border:1.5px solid #fca5a5;' }}">
+       class="toolbar-btn is-bad {{ 'is-on' if show_voided }}">
       <i class="bi bi-trash"></i>{{ 'ເຊື່ອງຍົກເລີກ' if show_voided else 'ສະແດງຍົກເລີກ' }}
     </a>
     <a href="{{ url_for('reports.export_excel', view=view, **({'date': sel_date} if view == 'daily' else {'month': sel_month} if view == 'monthly' else {'year': sel_year})) }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#10b981,#059669);">
+       class="toolbar-btn is-main">
       <i class="bi bi-file-earmark-excel-fill"></i>Export Excel
     </a>
   </div>
@@ -68,20 +47,20 @@
 <!-- Stat cards -->
 <div class="row g-3 mb-3">
   <div class="col-6 col-lg-3">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
-      <div class="fw-bold fs-4" style="color:#6366f1;">{{ sales|length }}</div>
+    <div class="card py-3 text-center">
+      <div class="fw-bold fs-4" style="color:var(--primary);">{{ sales|length }}</div>
       <div class="small text-muted">ບິນທັງໝົດ</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
-      <div class="fw-bold text-primary" style="font-size:1rem;">{{ "{:,.0f}".format(total) }}</div>
+    <div class="card py-3 text-center">
+      <div class="fw-bold text-primary fs-4">{{ "{:,.0f}".format(total) }}</div>
       <div class="small text-muted">ຍອດຂາຍ (ກີບ)</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
-      <div class="fw-bold {{ 'text-success' if total_profit >= 0 else 'text-danger' }}" style="font-size:1rem;">
+    <div class="card py-3 text-center">
+      <div class="fw-bold {{ 'text-success' if total_profit >= 0 else 'text-danger' }} fs-4">
         {{ "{:,.0f}".format(total_profit) }}
       </div>
       <div class="small text-muted">
@@ -91,8 +70,8 @@
     </div>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
-      <div class="fw-bold text-warning" style="font-size:1rem;">
+    <div class="card py-3 text-center">
+      <div class="fw-bold text-warning fs-4">
         {{ "{:,.0f}".format(sales|selectattr('payment_type','eq','debt')|list|sum(attribute='total')) }}
       </div>
       <div class="small text-muted">ຄ້າງຊຳລະ (ກີບ)</div>
@@ -102,16 +81,15 @@
 
 <div class="row g-3">
   <div class="col-lg-8">
-    <div class="card border-0" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-      <div class="card-header d-flex align-items-center justify-content-between py-2 px-3"
-           style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
-        <span class="text-white fw-bold"><i class="bi bi-receipt me-2"></i>{{ label }}</span>
-        <span class="badge bg-white text-primary fw-semibold">{{ sales|length }} ບິນ</span>
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+        <span class="fw-bold"><i class="bi bi-receipt me-2"></i>{{ label }}</span>
+        <span class="badge tone-mute">{{ sales|length }} ບິນ</span>
       </div>
       <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
-          <thead style="background:var(--bs-tertiary-bg);">
-            <tr class="small text-muted">
+          <thead>
+            <tr>
               <th class="ps-3">ເລກບິນ</th>
               <th class="col-hide-mobile">ວັນທີ</th>
               <th class="col-hide-mobile">ລູກຄ້າ</th>
@@ -128,17 +106,17 @@
               <td class="ps-3">
                 <a href="{{ url_for('pos.receipt', sale_id=s.id) }}" target="_blank"
                    class="{{ 'text-decoration-line-through text-muted' if s.voided else 'fw-semibold' }}">{{ s.sale_no }}</a>
-                {% if s.voided %}<span class="badge ms-1" style="background:#fee2e2;color:#991b1b;">ຍົກເລີກ</span>{% endif %}
+                {% if s.voided %}<span class="badge ms-1 tone-bad">ຍົກເລີກ</span>{% endif %}
               </td>
               <td class="small text-muted col-hide-mobile">{{ s.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
               <td class="small col-hide-mobile">{{ s.customer.name if s.customer else '—' }}</td>
               <td>
                 {% if s.payment_type == 'cash' %}
-                  <span class="badge rounded-pill" style="background:#dcfce7;color:#15803d;">ເງິນສົດ</span>
+                  <span class="badge tone-ok">ເງິນສົດ</span>
                 {% elif s.payment_type == 'transfer' %}
-                  <span class="badge rounded-pill" style="background:#dbeafe;color:#1e40af;">ໂອນເງິນ</span>
+                  <span class="badge tone-info">ໂອນເງິນ</span>
                 {% else %}
-                  <span class="badge rounded-pill" style="background:#fef9c3;color:#854d0e;">ຄ້າງຊຳລະ</span>
+                  <span class="badge tone-warn">ຄ້າງຊຳລະ</span>
                 {% endif %}
               </td>
               <td class="text-end fw-semibold {{ 'text-decoration-line-through text-muted' if s.voided else '' }}">
@@ -155,7 +133,7 @@
                 {% if not s.voided %}
                 <form method="POST" action="/pos/void/{{ s.id }}" style="display:inline;"
                       onsubmit="return confirm('ຍົກເລີກບິນ {{ s.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock')">
-                  <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1 rounded">
+                  <button type="submit" class="action-btn btn-del" title="ຍົກເລີກບິນ" aria-label="ຍົກເລີກບິນ">
                     <i class="bi bi-trash"></i>
                   </button>
                 </form>
@@ -173,13 +151,12 @@
     </div>
 
     {% if view == 'yearly' and chart_labels %}
-    <div class="card border-0 mt-3" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-      <div class="card-header py-2 px-3 fw-bold"
-           style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;">
+    <div class="card mt-3">
+      <div class="card-header py-2 px-3 fw-bold">
         <i class="bi bi-bar-chart-fill me-2"></i>ກຣາຟຍອດຂາຍ {{ sel_year }}
       </div>
       <div class="card-body">
-        <canvas id="yearChart" height="100"></canvas>
+        <div style="height:260px;"><canvas id="yearChart"></canvas></div>
       </div>
     </div>
     {% endif %}
@@ -187,17 +164,15 @@
 
   <!-- Top 10 products -->
   <div class="col-lg-4">
-    <div class="card border-0" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-      <div class="card-header py-2 px-3 fw-bold"
-           style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;">
+    <div class="card">
+      <div class="card-header py-2 px-3 fw-bold">
         <i class="bi bi-trophy-fill me-2"></i>ສິນຄ້າຂາຍດີ Top 10
       </div>
       <ul class="list-group list-group-flush">
         {% for p in top_products %}
         <li class="list-group-item py-2 px-3 d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center gap-2">
-            <span class="badge rounded-pill fw-bold"
-                  style="background:{% if loop.index == 1 %}#fbbf24{% elif loop.index == 2 %}#94a3b8{% elif loop.index == 3 %}#d97706{% else %}rgba(99,102,241,.15){% endif %};color:{% if loop.index <= 3 %}#1e293b{% else %}#4f46e5{% endif %};">
+            <span class="badge {{ 'tone-main' if loop.index <= 3 else 'tone-mute' }}">
               {{ loop.index }}
             </span>
             <span class="small fw-semibold">{{ p.name }}</span>
@@ -218,24 +193,15 @@
 {% block scripts %}
 {% if view == 'yearly' and chart_labels %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
-new Chart(document.getElementById('yearChart'), {
+const yearChart = new Chart(document.getElementById('yearChart'), {
   type: 'bar',
-  data: {
-    labels: {{ chart_labels | tojson }},
-    datasets: [{
-      label: 'ຍອດຂາຍ (ກີບ)',
-      data: {{ chart_data | tojson }},
-      backgroundColor: 'rgba(99,102,241,0.75)',
-      borderRadius: 6,
-    }]
-  },
-  options: {
-    responsive: true,
-    plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true } }
-  }
+  data: { labels: {{ chart_labels | tojson }}, datasets: [{ label: 'ຍອດຂາຍ (ກີບ)', data: {{ chart_data | tojson }}, maxBarThickness: 24, borderRadius: 4 }] },
+  options: barOptions()
 });
+paintChart(yearChart);
+document.addEventListener('themechange', () => paintChart(yearChart));
 </script>
 {% endif %}
 {% endblock %}

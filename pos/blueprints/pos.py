@@ -6,7 +6,7 @@ import requests as _req
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
 from sqlalchemy import extract, func
-from models import db, Product, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
+from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
 
 pos_bp = Blueprint("pos", __name__)
 
@@ -139,16 +139,19 @@ def dashboard():
     debt_today    = sum(s.total for s in sales_today if s.payment_type == "debt")
     tx_count      = len(sales_today)
 
-    monthly_rows = db.session.query(
+    # 12 ເດືອນຫຼ້າສຸດ, ເດືອນທີ່ບໍ່ມີບິນໃຫ້ເປັນ 0
+    n = today.year * 12 + today.month - 1
+    months = [((n - i) // 12, (n - i) % 12 + 1) for i in range(11, -1, -1)]
+    totals = {(int(r.y), int(r.m)): float(r.total) for r in db.session.query(
         extract("year",  Sale.created_at).label("y"),
         extract("month", Sale.created_at).label("m"),
         func.sum(Sale.total).label("total")
-    ).filter(Sale.voided == False).group_by("y", "m").order_by("y", "m").limit(12).all()
-    monthly = [(int(r.y), int(r.m), float(r.total)) for r in monthly_rows]
+    ).filter(Sale.voided == False, Sale.created_at >= date(*months[0], 1)).group_by("y", "m")}
+    monthly = [(y, m, totals.get((y, m), 0)) for y, m in months]
 
     debt_sales = Sale.query.filter_by(payment_type="debt", voided=False).all()
     total_debt_outstanding = sum(s.debt_remaining for s in debt_sales)
-    low_stock = Product.query.filter(Product.stock_qty <= 5, Product.active == True).all()
+    low_stock = Product.query.filter(Product.stock_qty <= 5, Product.active == True).order_by(Product.stock_qty).all()
 
     month_sales = Sale.query.filter(
         extract("year",  Sale.created_at) == today.year,
@@ -185,6 +188,7 @@ def pos_page():
     thb_bank_account_no   = Setting.get("thb_bank_account_no", "")
     return render_template("pos/index.html",
         customers=customers, rate=rate,
+        categories=Category.query.order_by(Category.name).all(),
         shop_qr=shop_qr, bank_name=bank_name,
         bank_account_name=bank_account_name, bank_account_no=bank_account_no,
         thb_qr=thb_qr, thb_bank_name=thb_bank_name,
@@ -197,10 +201,14 @@ def pos_page():
 @login_required
 def search_product():
     q = request.args.get("q", "").strip()
-    results = Product.query.filter(
+    cat = request.args.get("cat", type=int)
+    query = Product.query.filter(
         Product.active == True,
         db.or_(Product.name.ilike(f"%{q}%"), Product.code.ilike(f"%{q}%"))
-    ).limit(20).all()
+    )
+    if cat:
+        query = query.filter(Product.category_id == cat).order_by(Product.name)
+    results = query.limit(200 if cat else 20).all()
     return jsonify([p.to_dict() for p in results])
 
 

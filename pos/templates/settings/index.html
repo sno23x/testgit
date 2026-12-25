@@ -7,7 +7,7 @@
 
   <!-- Shop info + Exchange rate -->
   <div class="col-lg-7">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-header fw-semibold"><i class="bi bi-shop me-1"></i>ຂໍ້ມູນຮ້ານ &amp; ອັດຕາແລກປ່ຽນ</div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('settings.save') }}" enctype="multipart/form-data">
@@ -29,10 +29,9 @@
               {% if s.shop_qr %}
               <img src="{{ s.shop_qr }}" id="previewShopQr"
                    style="width:80px;height:80px;object-fit:contain;border-radius:8px;"
-                   class="border bg-white p-1"/>
+                   class="border qr-img"/>
               {% else %}
-              <div id="previewShopQr" class="border rounded d-flex align-items-center justify-content-center bg-body-secondary"
-                   style="width:80px;height:80px;color:#94a3b8;">
+              <div id="previewShopQr" class="border rounded d-flex align-items-center justify-content-center bg-body-secondary" style="width:80px;height:80px;color:var(--muted);">
                 <i class="bi bi-qr-code fs-3"></i>
               </div>
               {% endif %}
@@ -74,10 +73,9 @@
               {% if s.thb_qr %}
               <img src="{{ s.thb_qr }}" id="previewThbQr"
                    style="width:70px;height:70px;object-fit:contain;border-radius:8px;"
-                   class="border bg-white p-1"/>
+                   class="border qr-img"/>
               {% else %}
-              <div id="previewThbQr" class="border rounded d-flex align-items-center justify-content-center bg-body-secondary"
-                   style="width:70px;height:70px;color:#94a3b8;">
+              <div id="previewThbQr" class="border rounded d-flex align-items-center justify-content-center bg-body-secondary" style="width:70px;height:70px;color:var(--muted);">
                 <i class="bi bi-qr-code fs-4"></i>
               </div>
               {% endif %}
@@ -136,7 +134,7 @@
 
   <!-- Receipt settings -->
   <div class="col-12">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-header fw-semibold"><i class="bi bi-receipt me-1"></i>ຕັ້ງຄ່າໃບບິນ</div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('settings.save') }}">
@@ -182,7 +180,7 @@
 
   <!-- Recalculate prices -->
   <div class="col-lg-5">
-    <div class="card shadow-sm border-0 border-start border-warning border-3">
+    <div class="card border-0 border-start border-warning border-3">
       <div class="card-header fw-semibold text-warning">
         <i class="bi bi-calculator me-1"></i>ຄຳນວນລາຄາ LAK ໃໝ່ທັງໝົດ
       </div>
@@ -192,7 +190,7 @@
           ທີ່ມີ <strong>ລາຄາ THB</strong> ຄຳນວນໃໝ່ອັດຕະໂນມັດ ກົດປຸ່ມນີ້ໄດ້ເລີຍ.
         </p>
         <p class="small text-muted mb-3">
-          <span style="color:#92400e;--icon-accent:#fcd34d;">{% include 'icons/warning.svg' %}</span> ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
+          <span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span> ສິນຄ້າທີ່ໃສ່ລາຄາ LAK ໂດຍກົງ (ບໍ່ມີ THB) ຈະບໍ່ຖືກກະທົບ.
         </p>
         <form method="POST" action="{{ url_for('settings.recalculate') }}"
               onsubmit="return confirm('ຄຳນວນລາຄາ LAK ໃໝ່ທັງໝົດ?\nRate: 1 ບາດ = {{ s.thb_to_lak }} ກີບ')">
@@ -206,7 +204,7 @@
     </div>
 
     <!-- Current rate preview card -->
-    <div class="card shadow-sm border-0 mt-3">
+    <div class="card border-0 mt-3">
       <div class="card-header fw-semibold"><i class="bi bi-info-circle me-1"></i>Rate ປັດຈຸບັນ</div>
       <div class="card-body text-center">
         <p class="display-6 fw-bold text-warning mb-0">{{ s.thb_to_lak }}</p>
@@ -234,8 +232,8 @@
 <!-- n8n Integration -->
 <div class="row g-4 mt-0">
   <div class="col-12">
-    <div class="card shadow-sm border-0">
-      <div class="card-header fw-semibold" style="background:linear-gradient(135deg,#ea580c,#c2410c);color:#fff;">
+    <div class="card border-0">
+      <div class="card-header fw-semibold">
         <i class="bi bi-diagram-3 me-1"></i>n8n Integration — WhatsApp + Google Sheets
       </div>
       <div class="card-body">
@@ -292,7 +290,7 @@
             </div>
 
             <div class="col-12 mt-1">
-              <div class="p-3 rounded small" style="background:rgba(0,0,0,.05);">
+              <div class="p-3 rounded small" style="background:var(--surface-2);">
                 <div class="fw-semibold mb-1">{% include 'icons/link.svg' %} Daily Summary URL (ໃສ່ໃນ n8n Workflow 2):</div>
                 <code id="summaryUrl">{{ request.host_url }}pos/api/daily-summary{% if s.n8n_api_key %}?key={{ s.n8n_api_key }}{% endif %}</code>
               </div>
@@ -313,8 +311,8 @@
 <!-- Cashback Quota -->
 <div class="row g-4 mt-0">
   <div class="col-12">
-    <div class="card shadow-sm border-0">
-      <div class="card-header fw-semibold" style="background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;">
+    <div class="card border-0">
+      <div class="card-header fw-semibold">
         <i class="bi bi-piggy-bank me-1"></i>ວົງເງິນເງິນທອນ (Cashback Quota)
       </div>
       <div class="card-body">
@@ -339,8 +337,8 @@
   </div>
 
   <div class="col-12">
-    <div class="card shadow-sm border-0">
-      <div class="card-header fw-semibold" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;">
+    <div class="card border-0">
+      <div class="card-header fw-semibold">
         <i class="bi bi-megaphone-fill me-1"></i>ໂຄສະນາໜ້າຈໍລູກຄ້າ (Customer Display Ads)
       </div>
       <div class="card-body">
@@ -418,7 +416,7 @@ function previewQr(input, previewId) {
       img.src = e.target.result;
       img.id = previewId;
       img.style = 'width:80px;height:80px;object-fit:contain;border-radius:8px;';
-      img.className = 'border bg-white p-1';
+      img.className = 'border qr-img';
       el.replaceWith(img);
     }
   };

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-6">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-body">
         <form method="POST" id="productForm" enctype="multipart/form-data">
           <input type="hidden" name="back_q" value="{{ back_q }}"/>
@@ -25,8 +25,7 @@
                 </button>
               </div>
               {% if not product %}
-              <div id="codeDropdown" class="position-absolute bg-body border rounded shadow-sm"
-                   style="z-index:1050;display:none;max-height:200px;overflow-y:auto;width:260px;"></div>
+              <div id="codeDropdown" class="position-absolute bg-body border rounded" style="z-index:1050;display:none;max-height:200px;overflow-y:auto;width:260px;"></div>
               {% endif %}
             </div>
 
@@ -143,8 +142,7 @@
                   <img id="imgPreview" src="{{ url_for('static', filename='uploads/products/' ~ product.image) }}"
                        class="rounded border" style="width:80px;height:80px;object-fit:cover;"/>
                   {% else %}
-                  <div id="imgPreview" class="rounded border d-flex align-items-center justify-content-center bg-light text-muted"
-                       style="width:80px;height:80px;font-size:2rem;">
+                  <div id="imgPreview" class="rounded border d-flex align-items-center justify-content-center bg-body-tertiary text-muted" style="width:80px;height:80px;font-size:2rem;">
                     <i class="bi bi-image"></i>
                   </div>
                   {% endif %}
@@ -296,7 +294,7 @@ codeInput.addEventListener('input', function() {
         codeDrop.innerHTML = data.map(p => `
           <div class="px-3 py-2 border-bottom" style="cursor:default;">
             <div class="d-flex justify-content-between">
-              <span class="fw-semibold text-warning small"><span style="color:#92400e;--icon-accent:#fcd34d;">{% include 'icons/warning.svg' %}</span> ມີຢູ່ແລ້ວ: ${p.code}</span>
+              <span class="fw-semibold text-warning small"><span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span> ມີຢູ່ແລ້ວ: ${p.code}</span>
               <small class="text-muted">${p.stock_qty} ${p.unit}</small>
             </div>
             <div class="small text-muted">${p.name}</div>

@@ -22,8 +22,8 @@
 
     <!-- ═══ WALL ═══ -->
     <div id="tab-wall" class="calc-tab">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#92400e,#b45309);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-bricks me-2"></i>ຝາດິນຈີ່
         </div>
         <div class="card-body">
@@ -66,7 +66,7 @@
               </div>
               <!-- Ratio reference note -->
               <div class="col-12 mt-1">
-                <div class="rounded p-2" style="background:rgba(0,0,0,.06);font-size:0.72rem;line-height:1.6;">
+                <div class="rounded p-2" style="background:var(--surface);font-size:0.72rem;line-height:1.6;">
                   <div class="fw-semibold mb-1" style="font-size:0.73rem;">{% include 'icons/desk-ruler.svg' %} ອ້າງອີງອັດຕາສ່ວນຊີມັງ:ຊາຍ</div>
                   <div class="d-flex gap-3 flex-wrap">
                     <div>
@@ -103,8 +103,8 @@
 
     <!-- ═══ SLAB ═══ -->
     <div id="tab-slab" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#374151,#1f2937);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-layout-wtf me-2"></i>ພື້ນ/ຫລັງຄາຄອນກຣີດ
         </div>
         <div class="card-body">
@@ -157,8 +157,8 @@
 
     <!-- ═══ PLASTER ═══ -->
     <div id="tab-plaster" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-paint-bucket me-2"></i>ສາບຜະໜັງ (Plaster)
         </div>
         <div class="card-body">
@@ -201,8 +201,8 @@
 
     <!-- ═══ TILE ═══ -->
     <div id="tab-tile" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-grid me-2"></i>ປູກະເບື້ອງ
         </div>
         <div class="card-body">
@@ -253,8 +253,8 @@
 
     <!-- ═══ PAINT ═══ -->
     <div id="tab-paint" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-palette me-2"></i>ທາສີ
         </div>
         <div class="card-body">
@@ -293,8 +293,8 @@
 
     <!-- ═══ BLOCK ═══ -->
     <div id="tab-block" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#475569,#334155);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-square me-2"></i>ກຳແພງ / ຝາດິນບັອກ
         </div>
         <div class="card-body">
@@ -373,8 +373,8 @@
 
     <!-- ═══ WATER ═══ -->
     <div id="tab-water" class="calc-tab d-none">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;">
+      <div class="card border-0">
+        <div class="card-header fw-bold py-2">
           <i class="bi bi-droplet me-2"></i>ລະບົບນ້ຳປະປາ
         </div>
         <div class="card-body">
@@ -424,8 +424,8 @@
 
   <!-- ═══ RESULTS PANEL ═══ -->
   <div class="col-lg-7">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header fw-bold py-2" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;">
+    <div class="card border-0">
+      <div class="card-header fw-bold py-2">
         <i class="bi bi-clipboard-data me-2"></i>ຜົນການຄຳນວນ
       </div>
       <div class="card-body" id="resultPanel">
@@ -468,8 +468,7 @@ function _getProdList(inp) {
 
 function _showMatches(list, matches) {
   list.innerHTML = matches.map(p => `
-    <div class="d-flex justify-content-between align-items-center px-2 py-1 prod-item"
-         style="cursor:pointer;"
+    <div class="d-flex justify-content-between align-items-center px-2 py-1 prod-item" style="cursor:pointer;"
          onmousedown="selectProd(event,this,'${p.name.replace(/'/g,"\\'")}',${p.sell_price})">
       <span class="small">${p.name} <small class="text-muted">${p.unit}</small></span>
       <span class="small fw-semibold ms-3 text-nowrap">${p.sell_price.toLocaleString()} ₭</span>
@@ -563,7 +562,7 @@ function navigateProdList(inp, e) {
 
 // items = [{label, value, numValue, unit, note}]
 // area: number (m²) or string subtitle
-function renderResult(title, area, icon, color, items) {
+function renderResult(title, area, icon, items) {
   const subtitle = typeof area === 'string' ? area : `ເນື້ອທີ່: <strong>${area.toFixed(2)} ມ.²</strong>`;
   const rows = items.map((it, i) => `
     <div class="py-2 border-bottom">
@@ -581,33 +580,31 @@ function renderResult(title, area, icon, color, items) {
                      onblur="setTimeout(()=>hideProdList(this),200)"
                      style="font-size:0.78rem;"/>
               <button class="btn btn-outline-secondary toggle-btn" type="button"
-                      onclick="toggleProdList(this)" tabindex="-1"
-                      style="padding:0 6px;">
+                      onclick="toggleProdList(this)" tabindex="-1" style="padding:0 6px;">
                 <i class="bi bi-chevron-down" style="font-size:0.7rem;"></i>
               </button>
             </div>
-            <div class="prod-list position-absolute border rounded shadow d-none"
-                 style="z-index:1050;max-height:200px;overflow-y:auto;top:100%;left:0;right:0;background:var(--bs-body-bg);"></div>
+            <div class="prod-list position-absolute border rounded d-none" style="z-index:1050;max-height:200px;overflow-y:auto;top:100%;left:0;right:0;background:var(--bs-body-bg);"></div>
           </div>
         </div>
         <div class="text-end flex-shrink-0">
-          <span class="badge rounded-pill fs-6 px-3" style="background:${color};">${it.value}</span>
+          <span class="badge tone-main fs-6 px-3">${it.value}</span>
           <div class="text-muted" style="font-size:0.75rem;">${it.unit}</div>
-          <div class="small fw-semibold text-warning mt-1" id="ic${i}"></div>
+          <div class="small fw-semibold mt-1" id="ic${i}"></div>
         </div>
       </div>
     </div>`).join('');
 
   document.getElementById('resultPanel').innerHTML = `
     <div class="d-flex align-items-center gap-2 mb-2">
-      <i class="${icon} fs-4" style="color:${color}"></i>
+      <i class="${icon} fs-4 text-primary"></i>
       <div>
         <div class="fw-bold">${title}</div>
         <div class="text-muted" style="font-size:0.8rem;">${subtitle}</div>
       </div>
     </div>
     ${rows}
-    <div class="mt-3 p-3 rounded-3" style="background:linear-gradient(135deg,rgba(22,163,74,.15),rgba(21,128,61,.15));border:1px solid #16a34a;">
+    <div class="mt-3 p-3 rounded-3" style="border:1px solid var(--ok);">
       <div class="d-flex justify-content-between align-items-center">
         <div>
           <div class="fw-bold">ຄ່າໃຊ້ຈ່າຍລວມ</div>
@@ -642,7 +639,7 @@ function calcWall() {
   const sandRate = full ? val('w-sand-full') : val('w-sand-full') / 2;
   const cem = Math.ceil(area * cemRate * 1.1);
   const sandN = area * sandRate;
-  renderResult('ຝາດິນຈີ່', area, 'bi bi-bricks', '#92400e', [
+  renderResult('ຝາດິນຈີ່', area, 'bi bi-bricks', [
     {label:'ຜະໜັງດິນຈີ່', value:bricks.toLocaleString(), numValue:bricks, unit:'ກ້ອນ', note:'+5% ສຳຮອງ'},
     {label:'ຊີມັງ', value:cem.toLocaleString(), numValue:cem, unit:'ຖົງ (50 ກກ.)'},
     {label:'ຊາຍ', value:sandN.toFixed(2), numValue:sandN, unit:'ມ.³'},
@@ -666,7 +663,7 @@ function calcSlab() {
     {label:'ຊາຍ', value:sandN.toFixed(2), numValue:sandN, unit:'ມ.³'},
   ];
   if (gravelN) items.push({label:'ຫີນ (Aggregate)', value:gravelN.toFixed(2), numValue:gravelN, unit:'ມ.³'});
-  renderResult('ພື້ນ/ຫລັງຄາຄອນກຣີດ', area, 'bi bi-layout-wtf', '#374151', items);
+  renderResult('ພື້ນ/ຫລັງຄາຄອນກຣີດ', area, 'bi bi-layout-wtf', items);
 }
 
 function calcPlaster() {
@@ -679,7 +676,7 @@ function calcPlaster() {
   const vol = area * T * waste;
   const cem = Math.ceil(vol * (parts[0]/tot) / 0.035);
   const sandN = vol * (parts[1]/tot);
-  renderResult('ສາບຜະໜັງ (Plaster)', area, 'bi bi-paint-bucket', '#0891b2', [
+  renderResult('ສາບຜະໜັງ (Plaster)', area, 'bi bi-paint-bucket', [
     {label:'ຊີມັງ', value:cem.toLocaleString(), numValue:cem, unit:'ຖົງ (50 ກກ.)', note:`ອັດຕາສ່ວນ ${parts.join(':')} ອັດຕາສ່ວນທີ່ເສຍໄດ້ ×${waste}`},
     {label:'ຊາຍ', value:sandN.toFixed(2), numValue:sandN, unit:'ມ.³'},
   ]);
@@ -696,7 +693,7 @@ function calcTile() {
   const tiles = Math.ceil(area / (sz * sz) * (1 + waste));
   const cemN = Math.ceil(area * cemKg);
   const groutN = Math.ceil(area * groutKg);
-  renderResult(`ກະເບື້ອງ ${(sz*100).toFixed(0)}×${(sz*100).toFixed(0)} ຊມ.`, area, 'bi bi-grid', '#0d9488', [
+  renderResult(`ກະເບື້ອງ ${(sz*100).toFixed(0)}×${(sz*100).toFixed(0)} ຊມ.`, area, 'bi bi-grid', [
     {label:'ກະເບື້ອງ', value:tiles.toLocaleString(), numValue:tiles, unit:'ແຜ່ນ', note:`+${(waste*100).toFixed(0)}% ສຳຮອງ`},
     {label:'ຊີມັງທີ ຕໍ່', value:cemN.toLocaleString(), numValue:cemN, unit:'ກກ.'},
     {label:'ໄລ່ (ຢາແນວ)', value:groutN.toLocaleString(), numValue:groutN, unit:'ກກ.'},
@@ -711,7 +708,7 @@ function calcPaint() {
   if (!area) return;
   const liters = Math.ceil(area * coats / coverage);
   const cans18 = Math.ceil(liters / 18);
-  renderResult('ທາສີ', area, 'bi bi-palette', '#7c3aed', [
+  renderResult('ທາສີ', area, 'bi bi-palette', [
     {label:'ສີທີ່ຕ້ອງການ', value:liters.toLocaleString(), numValue:liters, unit:'ລິດ', note:`${coats} ຊັ້ນ / ${coverage} ມ.²/ລ.`},
     {label:'ຖັງ 18 ລິດ', value:cans18.toLocaleString(), numValue:cans18, unit:'ຖັງ'},
   ]);
@@ -764,7 +761,7 @@ function calcWater() {
 
   renderResult('ລະບົບນ້ຳປະປາ',
     `${people} ຄົນ · ${bathrooms} ຫ້ອງນ້ຳ · ${floors} ຊັ້ນ`,
-    'bi bi-droplet', '#0284c7', items);
+    'bi bi-droplet', items);
 }
 
 function calcBlock() {
@@ -798,7 +795,7 @@ function calcBlock() {
   // Lintel support estimate (every 2m width, every floor)
   const lintels = Math.ceil(W / 2);
 
-  renderResult('ກຳແພງດິນບັອກ', area, 'bi bi-square', '#475569', [
+  renderResult('ກຳແພງດິນບັອກ', area, 'bi bi-square', [
     {label:'ດິນບັອກ', value:blocks.toLocaleString(), numValue:blocks, unit:'ກ້ອນ',
      note:`${(bL*100).toFixed(0)}×${(bH*100).toFixed(0)}×${(bT*100).toFixed(0)} ຊມ. +${(waste*100).toFixed(0)}% ເຜື່ອ`},
     {label:'ຊີມັງ', value:cemBags.toLocaleString(), numValue:cemBags, unit:'ຖົງ (50 ກກ.)',

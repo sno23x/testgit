@@ -5,7 +5,7 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-5">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-body">
         <form method="POST">
           <div class="mb-3">
@@ -65,7 +65,7 @@
             </div>
           </div>
 
-          <div class="row g-3 mb-4" id="monthlyFields" {% if cur_pay_type == 'daily' %}style="display:none"{% endif %}>
+          <div class="row g-3 mb-4" id="monthlyFields" {% if cur_pay_type == 'daily' %} style="display:none;"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ເງິນເດືອນພື້ນຖານ (ກີບ)</label>
               <input type="number" name="base_salary" class="form-control" min="0" step="1000"
@@ -78,7 +78,7 @@
             </div>
           </div>
 
-          <div class="row g-3 mb-4" id="dailyFields" {% if cur_pay_type != 'daily' %}style="display:none"{% endif %}>
+          <div class="row g-3 mb-4" id="dailyFields" {% if cur_pay_type != 'daily' %} style="display:none;"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ຄ່າແຮງລາຍວັນ (ກີບ/ວັນ)</label>
               <input type="number" name="daily_rate" class="form-control" min="0" step="1000"
@@ -101,12 +101,12 @@
 
 {% block scripts %}
 <script>
-const YES = `<span style="color:#15803d;--icon-accent:#bbf7d0;">{% include 'icons/success.svg' %}</span>`;
-const NO = `<span style="color:#b91c1c;--icon-accent:#fecaca;">{% include 'icons/close-circle.svg' %}</span>`;
-const NOTE = `<span style="color:#92400e;--icon-accent:#fcd34d;">{% include 'icons/warning.svg' %}</span>`;
+const YES = `<span style="color:var(--ok);--icon-accent:var(--ok-soft);">{% include 'icons/success.svg' %}</span>`;
+const NO = `<span style="color:var(--bad);--icon-accent:var(--bad-soft);">{% include 'icons/close-circle.svg' %}</span>`;
+const NOTE = `<span style="color:var(--warn);--icon-accent:var(--warn-soft);">{% include 'icons/warning.svg' %}</span>`;
 const ROLE_NOTES = {
   admin: {
-    color: '#dc2626', icon: 'bi-shield-fill-check',
+    icon: 'bi-shield-fill-check',
     title: 'ຜູ້ດູແລລະບົບ — ເຂົ້າໄດ້ທຸກສ່ວນ',
     items: [
       `${YES} ໜ້າຂາຍ POS`,
@@ -122,7 +122,7 @@ const ROLE_NOTES = {
     ]
   },
   cashier: {
-    color: '#2563eb', icon: 'bi-cash-register',
+    icon: 'bi-cash-register',
     title: 'ແຄັດເຊຍ — ສິດຂາຍ ແລະ ຈັດການສິນຄ້າ',
     items: [
       `${YES} ໜ້າຂາຍ POS`,
@@ -137,7 +137,7 @@ const ROLE_NOTES = {
     ]
   },
   accountant: {
-    color: '#16a34a', icon: 'bi-calculator',
+    icon: 'bi-calculator',
     title: 'ບັນຊີ — ສິດເບິ່ງລາຍງານ ແລະ ການເງິນ',
     items: [
       `${NO} ໜ້າຂາຍ POS`,
@@ -152,12 +152,12 @@ const ROLE_NOTES = {
     ]
   },
   driver: {
-    color: '#d97706', icon: 'bi-truck',
+    icon: 'bi-truck',
     title: 'ໂຊເຟີລົດ — ສິດເຂົ້າລະບົບເທົ່ານັ້ນ',
     items: [`${YES} Login ເຂົ້າລະບົບໄດ້`, `${NO} ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ`]
   },
   porter: {
-    color: '#64748b', icon: 'bi-person-arms-up',
+    icon: 'bi-person-arms-up',
     title: 'ພະນັກງານແບກຫາມ — ສິດເຂົ້າລະບົບເທົ່ານັ້ນ',
     items: [`${YES} Login ເຂົ້າລະບົບໄດ້`, `${NO} ບໍ່ມີສິດຕໍ່ section ພິເສດໃດ`]
   },
@@ -174,7 +174,7 @@ function showRoleNote(role) {
   const el = document.getElementById('roleNote');
   if (!note) { el.innerHTML = ''; return; }
   el.innerHTML = `
-    <div class="fw-semibold mb-1" style="color:${note.color};">
+    <div class="fw-semibold mb-1">
       <i class="bi ${note.icon} me-1"></i>${note.title}
     </div>
     <ul class="list-unstyled mb-0">

@@ -11,22 +11,22 @@
 
 <!-- Summary cards -->
 <div class="row g-3 mb-4">
-  <div class="col-4">
-    <div class="card border-0 shadow-sm text-center py-3 bg-success text-white">
-      <div class="small opacity-75">ລາຍຮັບ (ເງິນສົດ)</div>
+  <div class="col-12 col-sm-4">
+    <div class="card text-center py-3">
+      <div class="stat-lbl">ລາຍຮັບ (ເງິນສົດ)</div>
       <div class="fw-bold fs-5">{{ "{:,.0f}".format(income) }} ກີບ</div>
     </div>
   </div>
-  <div class="col-4">
-    <div class="card border-0 shadow-sm text-center py-3 bg-danger text-white">
-      <div class="small opacity-75">ລາຍຈ່າຍ</div>
+  <div class="col-12 col-sm-4">
+    <div class="card text-center py-3">
+      <div class="stat-lbl">ລາຍຈ່າຍ</div>
       <div class="fw-bold fs-5">{{ "{:,.0f}".format(total_expense) }} ກີບ</div>
     </div>
   </div>
-  <div class="col-4">
-    <div class="card border-0 shadow-sm text-center py-3 {{ 'bg-primary' if profit >= 0 else 'bg-warning' }} text-white">
-      <div class="small opacity-75">ກໍາໄລ</div>
-      <div class="fw-bold fs-5">{{ "{:,.0f}".format(profit) }} ກີບ</div>
+  <div class="col-12 col-sm-4">
+    <div class="card text-center py-3">
+      <div class="stat-lbl">ກໍາໄລ</div>
+      <div class="fw-bold fs-5 {{ 'text-danger' if profit < 0 }}">{{ "{:,.0f}".format(profit) }} ກີບ</div>
     </div>
   </div>
 </div>
@@ -34,7 +34,7 @@
 <div class="row g-3">
   <!-- Add expense form -->
   <div class="col-lg-4">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-header fw-semibold">ບັນທຶກລາຍຈ່າຍ</div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('expenses.add_expense') }}">
@@ -60,7 +60,7 @@
             <input type="text" name="note" class="form-control form-control-sm"/>
           </div>
           <div class="d-grid">
-            <button type="submit" class="btn btn-danger btn-sm">
+            <button type="submit" class="btn btn-primary btn-sm">
               <i class="bi bi-plus me-1"></i>ບັນທຶກລາຍຈ່າຍ
             </button>
           </div>
@@ -71,7 +71,7 @@
 
   <!-- Expense list -->
   <div class="col-lg-8">
-    <div class="card shadow-sm border-0">
+    <div class="card border-0">
       <div class="card-header fw-semibold">ລາຍຈ່າຍເດືອນ {{ month }}</div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">

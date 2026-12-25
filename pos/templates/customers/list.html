@@ -3,59 +3,25 @@
 {% block page_title %}ລາຍຊື່ລູກຄ້າ{% endblock %}
 
 {% block content %}
-<style>
-.action-btn {
-  width: 32px; height: 32px; border-radius: 8px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: .85rem; border: none; transition: all .18s;
-}
-.action-btn:hover { transform: scale(1.12); }
-.btn-edit  { background: #e0f2fe; color: #0369a1; }
-.btn-edit:hover  { background: #0369a1; color: #fff; }
-
-.toolbar-btn {
-  border-radius: 10px; font-weight: 600; font-size: .82rem;
-  padding: 6px 14px; display: inline-flex; align-items: center; gap: 5px;
-  transition: all .18s; border: none; white-space: nowrap;
-}
-.toolbar-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
-
-.pill-filter {
-  border-radius: 20px; font-size: .78rem; font-weight: 600;
-  padding: 4px 14px; border-width: 1.5px; transition: all .18s;
-}
-.pill-filter:hover { transform: translateY(-1px); }
-
-.debt-badge {
-  display: inline-block; min-width: 80px; text-align: right;
-  padding: 2px 10px; border-radius: 20px; font-weight: 700; font-size: .82rem;
-}
-.debt-has  { background:#fee2e2; color:#991b1b; }
-.debt-none { background:#f1f5f9; color:#64748b; }
-</style>
-
 <!-- ─── Toolbar ─── -->
 <div class="sticky-toolbar mb-3">
   <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
     <a href="{{ url_for('customers.add_customer') }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#ec4899,#f43f5e);">
+       class="toolbar-btn is-main">
       <i class="bi bi-person-plus-fill"></i>ເພີ່ມລູກຄ້າ
     </a>
     <a href="{{ url_for('customers.import_excel') }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#10b981,#34d399);">
+       class="toolbar-btn">
       <i class="bi bi-file-earmark-arrow-up-fill"></i>ນໍາເຂົ້າ Excel
     </a>
     <a href="{{ url_for('customers.export_excel', q=q, debt=debt_filter) }}"
-       class="toolbar-btn"
-       style="background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#78350f;">
+       class="toolbar-btn">
       <i class="bi bi-download"></i>Export Excel
     </a>
   </div>
 
   <form class="d-flex gap-2 flex-wrap align-items-center" method="GET">
-    <div class="input-group shadow-sm" style="min-width:240px;max-width:340px;">
+    <div class="input-group" style="min-width:240px;max-width:340px;">
       <span class="input-group-text bg-body border-end-0 text-muted">
         <i class="bi bi-search"></i>
       </span>
@@ -71,17 +37,15 @@
 
     <div class="d-flex gap-1">
       <button type="submit" name="debt" value="all"
-              class="btn pill-filter {{ 'btn-secondary text-white' if debt_filter=='all' else 'btn-outline-secondary' }}">
+              class="pill-filter {{ 'is-on' if debt_filter=='all' }}">
         ທຸກລາຍການ
       </button>
       <button type="submit" name="debt" value="has"
-              class="btn pill-filter {{ '' if debt_filter!='has' else 'text-white' }}"
-              style="{{ 'background:#ef4444;border-color:#ef4444;' if debt_filter=='has' else 'border-color:#ef4444;color:#dc2626;' }}">
+              class="pill-filter {{ 'is-on' if debt_filter=='has' }}">
         <i class="bi bi-exclamation-circle-fill me-1"></i>ມີໜີ້
       </button>
       <button type="submit" name="debt" value="none"
-              class="btn pill-filter {{ '' if debt_filter!='none' else 'text-white' }}"
-              style="{{ 'background:#16a34a;border-color:#16a34a;' if debt_filter=='none' else 'border-color:#16a34a;color:#16a34a;' }}">
+              class="pill-filter {{ 'is-on' if debt_filter=='none' }}">
         <i class="bi bi-check-circle-fill me-1"></i>ບໍ່ມີໜີ້
       </button>
     </div>
@@ -89,21 +53,20 @@
 </div>
 
 <!-- ─── Table card ─── -->
-<div class="card border-0" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3"
-       style="background:linear-gradient(135deg,#ec4899,#f43f5e);">
-    <span class="text-white fw-bold">
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+    <span class="fw-bold">
       <i class="bi bi-people-fill me-2"></i>ລາຍຊື່ລູກຄ້າ
     </span>
-    <span class="badge bg-white fw-semibold" style="color:#e11d48;">
+    <span class="badge tone-mute">
       {{ pagination.total }} ລາຍການ
     </span>
   </div>
 
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead style="background:var(--bs-tertiary-bg);">
-        <tr class="small text-muted">
+      <thead>
+        <tr>
           <th class="ps-3 col-hide-mobile" style="width:40px;">#</th>
           <th class="col-hide-mobile">CID</th>
           <th>ຊື່ລູກຄ້າ</th>
@@ -119,8 +82,7 @@
           <td class="ps-3 text-muted small col-hide-mobile">{{ (pagination.page - 1) * 50 + loop.index }}</td>
           <td class="col-hide-mobile">
             {% if c.cust_code %}
-            <span class="badge rounded-pill"
-                  style="background:rgba(236,72,153,.12);color:#be185d;font-weight:600;">
+            <span class="badge tone-mute">
               {{ c.cust_code }}
             </span>
             {% else %}<span class="text-muted">—</span>{% endif %}
@@ -165,8 +127,7 @@
     </table>
   </div>
 
-  <div class="card-footer d-flex align-items-center justify-content-between py-2 px-3"
-       style="background:var(--bs-tertiary-bg);border-top:1px solid var(--bs-border-color);">
+  <div class="card-footer d-flex align-items-center justify-content-between py-2 px-3" style="background:var(--bs-tertiary-bg);border-top:1px solid var(--bs-border-color);">
     <small class="text-muted">
       ໜ້າ <strong>{{ pagination.page }}</strong> / {{ pagination.pages }}
       &nbsp;·&nbsp; ທັງໝົດ <strong>{{ pagination.total }}</strong> ລາຍການ

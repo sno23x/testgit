@@ -3,206 +3,111 @@
 {% block page_title %}ໜ້າຂາຍ POS{% endblock %}
 
 {% block content %}
-<div class="row g-3 pos-main-row">
+<div class="pos-app">
 
-  <!-- ═══ Left: Search + Product Grid ═══ -->
-  <div class="col-12 col-lg-7 d-flex flex-column gap-3" id="posColProducts">
-
-    <!-- Search bar -->
-    <div class="card">
-      <div class="card-body py-2 px-3">
-        <div class="input-group">
-          <span class="input-group-text text-white fw-bold"
-                style="background:linear-gradient(135deg,#4f46e5,#7c3aed);border:0;border-radius:10px 0 0 10px;">
-            <i class="bi bi-upc-scan fs-5"></i>
-          </span>
-          <input type="text" id="productSearch" class="form-control form-control-lg fw-semibold"
-                 style="border-left:0;font-size:1rem;"
-                 placeholder="ສະແກນ Barcode ຫຼື ພິມຊື່ / ລະຫັດ..." autocomplete="off" autofocus/>
-          <button class="btn px-3" title="ສະແກນດ້ວຍກ້ອງ"
-                  style="border:1px solid #6366f1;color:#6366f1;border-radius:0;"
-                  onclick="openBarcodeScanner(code => { document.getElementById('productSearch').value = code; doSearch(code, true); })">
-            <i class="bi bi-camera fs-5"></i>
-          </button>
-          <button class="btn px-3" onclick="clearSearch()" title="ລ້າງ"
-                  style="border:1px solid #6366f1;color:#6366f1;border-radius:0 10px 10px 0;">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        
+  <!-- ═══ ສິນຄ້າ ═══ -->
+  <div id="posColProducts">
+    <div class="pos-find">
+      <div class="pos-search">
+        <i class="bi bi-upc-scan"></i>
+        <input type="text" id="productSearch" placeholder="ສະແກນ Barcode ຫຼື ພິມຊື່ / ລະຫັດ" aria-label="ຄົ້ນຫາສິນຄ້າ" autocomplete="off" autofocus/>
+        <button class="icon-btn" onclick="clearSearch()" title="ລ້າງ" aria-label="ລ້າງການຄົ້ນຫາ"><i class="bi bi-x-lg"></i></button>
+        <button class="icon-btn" title="ສະແກນດ້ວຍກ້ອງ" aria-label="ສະແກນດ້ວຍກ້ອງ"
+                onclick="openBarcodeScanner(code => { document.getElementById('productSearch').value = code; doSearch(code, true); })">
+          <i class="bi bi-camera"></i>
+        </button>
       </div>
-    </div>
-
-    <!-- Products card -->
-    <div class="card flex-grow-1 d-flex flex-column" style="min-height:0;">
-      <div class="card-header py-2 px-3 d-flex align-items-center gap-2" style="background:transparent;">
-        <!-- Suggestion tabs -->
-        <ul class="nav pos-nav-pills mb-0" id="suggestTabs">
-          <li class="nav-item">
-            <button class="nav-link active" onclick="loadSuggestions('bestseller', this)">
-              <i class="bi bi-trophy me-1"></i>ຂາຍດີ
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link" onclick="loadSuggestions('recent', this)">
-              <i class="bi bi-clock-history me-1"></i>ຫາກໍ່ຂາຍ
-            </button>
-          </li>
-        </ul>
-        <small class="text-muted" id="resultCount"></small>
-        <!-- View toggle -->
-        <div class="btn-group btn-group-sm ms-auto">
-          <button class="btn btn-outline-secondary active" id="btnGrid" onclick="setView('grid',this)" title="Grid">
-            <i class="bi bi-grid-3x3-gap"></i>
-          </button>
-          <button class="btn btn-outline-secondary" id="btnList" onclick="setView('list',this)" title="List">
-            <i class="bi bi-list-ul"></i>
-          </button>
+      <div class="pos-chips">
+        <div id="suggestTabs">
+          <button class="chip active" onclick="loadSuggestions('/pos/suggestions?mode=bestseller', this)">ຂາຍດີ</button>
+          <button class="chip" onclick="loadSuggestions('/pos/suggestions?mode=recent', this)">ຫາກໍ່ຂາຍ</button>
+          {% for c in categories %}
+          <button class="chip" onclick="loadSuggestions('/pos/search?cat={{ c.id }}', this)">{{ c.name }}</button>
+          {% endfor %}
+        </div>
+        <div class="d-flex">
+          <button class="icon-btn" id="btnGrid" onclick="setView('grid')" title="ສະແດງເປັນບັດ" aria-label="ສະແດງເປັນບັດ"><i class="bi bi-grid"></i></button>
+          <button class="icon-btn" id="btnList" onclick="setView('list')" title="ສະແດງເປັນລາຍການ" aria-label="ສະແດງເປັນລາຍການ"><i class="bi bi-list-ul"></i></button>
         </div>
       </div>
-      <div class="card-body p-2 overflow-auto flex-grow-1 pos-products-body">
-        <div id="searchResults"></div>
-      </div>
     </div>
+    <div id="searchResults"></div>
   </div>
 
-  <!-- ═══ Right: Bill / Cart ═══ -->
-  <div class="col-12 col-lg-5 d-flex flex-column pos-cart-col" id="posColCart">
-    <!-- Mobile drag pill -->
-    <div class="d-lg-none cart-sheet-pill-wrap">
-      <div class="cart-sheet-pill"></div>
+  <!-- ═══ ໃບບິນ ═══ -->
+  <aside class="bill" id="posColCart" aria-label="ໃບບິນ">
+    <div class="bill-head">
+      <button class="icon-btn d-lg-none" onclick="closeCartSheet()" title="ປິດ" aria-label="ປິດໃບບິນ"><i class="bi bi-chevron-down"></i></button>
+      <h2>ໃບບິນ</h2>
+      <div class="seg">
+        <input type="radio" name="currency" id="curLAK" value="LAK" checked/><label for="curLAK">ກີບ</label>
+        <input type="radio" name="currency" id="curTHB" value="THB"/><label for="curTHB">ບາດ</label>
+      </div>
+      <button class="icon-btn" onclick="toggleRate()" title="ອັດຕາແລກປ່ຽນ" aria-label="ອັດຕາແລກປ່ຽນ"><i class="bi bi-currency-exchange"></i></button>
+      <button class="icon-btn" onclick="clearBill()" title="ລ້າງບິນ" aria-label="ລ້າງບິນ"><i class="bi bi-trash"></i></button>
     </div>
-    <div class="card flex-grow-1 d-flex flex-column" style="min-height:0;">
 
-      <!-- Cart header -->
-      <div class="card-header cart-header-gradient d-flex justify-content-between align-items-center py-2 px-3">
+    <div class="bill-cust">
+      <div id="rateRow" class="d-none mb-2">
         <div class="d-flex align-items-center gap-2">
-          <button class="d-lg-none btn btn-sm btn-outline-light rounded-circle p-0"
-                  onclick="closeCartSheet()" title="ປິດ" style="width:30px;height:30px;">
-            <i class="bi bi-chevron-down"></i>
-          </button>
-          <span class="fw-bold"><i class="bi bi-receipt me-1"></i>ໃບບິນ</span>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <!-- Currency toggle -->
-          <div class="btn-group btn-group-sm">
-            <input type="radio" class="btn-check" name="currency" id="curLAK" value="LAK" checked/>
-            <label class="btn btn-outline-light btn-sm py-0 px-2" for="curLAK">ກີບ</label>
-            <input type="radio" class="btn-check" name="currency" id="curTHB" value="THB"/>
-            <label class="btn btn-outline-light btn-sm py-0 px-2" for="curTHB">฿</label>
-          </div>
-          <button class="btn btn-sm btn-outline-light" onclick="clearBill()" title="ລ້າງບິນ">
-            <i class="bi bi-trash"></i>
-          </button>
+          <span class="text-nowrap">1 ບາດ =</span>
+          <input type="number" id="rateInput" class="form-control form-control-sm" style="width:100px;"
+                 value="{{ rate }}" step="1" min="1" oninput="recalc()"/>
+          <span>ກີບ</span>
+          <span class="text-muted ms-auto" id="thbPreview"></span>
         </div>
       </div>
-
-      <!-- Bill items -->
-      <div class="flex-grow-1 overflow-auto px-2 pt-2 pos-bill-items" id="billItems">
-        <p class="text-muted text-center mt-4 small" id="emptyMsg">
-          <i class="bi bi-cart d-block fs-2 mb-2 opacity-25"></i>ຍັງບໍ່ມີລາຍການ
-        </p>
-      </div>
-
-      <div class="card-footer p-2">
-
-        <!-- Exchange rate (hidden by default) -->
-        <div id="rateRow" class="d-none mb-2 p-2 rounded-3 border">
-          <div class="d-flex align-items-center gap-2">
-            <small class="fw-semibold text-nowrap">฿1 =</small>
-            <input type="number" id="rateInput" class="form-control form-control-sm" style="width:100px;"
-                   value="{{ rate }}" step="1" min="1" oninput="recalc()"/>
-            <small>ກີບ</small>
-            <small class="text-muted ms-auto" id="thbPreview"></small>
-          </div>
+      <div class="position-relative">
+        <div class="input-group input-group-sm">
+          <input type="text" id="customerSearch" class="form-control" aria-label="ລູກຄ້າ"
+                 placeholder="ລູກຄ້າ (ຊື່ ຫຼື ເບີໂທ)" autocomplete="off" oninput="customerLookup()"/>
+          <button class="btn btn-outline-secondary" onclick="clearCustomer()" title="ລ້າງ" aria-label="ລ້າງລູກຄ້າ"><i class="bi bi-x-lg"></i></button>
         </div>
-
-        <!-- Customer lookup -->
-        <div class="mb-2 position-relative">
-          <div class="input-group input-group-sm">
-            <span class="input-group-text"><i class="bi bi-person-circle"></i></span>
-            <input type="text" id="customerSearch" class="form-control"
-                   placeholder="ຊອກລູກຄ້າ (ຊື່ ຫຼື ເບີໂທ)..." autocomplete="off"
-                   oninput="customerLookup()"/>
-            <button class="btn btn-outline-secondary" onclick="clearCustomer()" title="ລ້າງ">
-              <i class="bi bi-x"></i>
-            </button>
-          </div>
-          <div id="customerSuggestions" class="dropdown-menu w-100 shadow small"
-               style="max-height:160px;overflow-y:auto;border-radius:10px;margin-top:2px;"></div>
-          <input type="hidden" id="customerId" value=""/>
-          <input type="hidden" id="customerMapUrl" value=""/>
-          <div id="selectedCustomer" class="small text-success mt-1 d-none fw-semibold d-flex align-items-center gap-2">
-            <span id="selectedCustomerName"></span>
-            <a id="customerMapBtn" href="#" target="_blank" class="d-none text-danger" title="ເປີດ Google Maps">
-              <i class="bi bi-geo-alt-fill fs-6"></i>
-            </a>
-          </div>
-        </div>
-
-        <!-- Total display -->
-        <div class="rounded-3 mb-2 px-3 py-2" style="background:linear-gradient(135deg,rgba(79,70,229,.08),rgba(124,58,237,.05));border:1.5px solid rgba(99,102,241,.15);">
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-semibold text-muted small">ລວມທັງໝົດ</span>
-            <span class="fw-bold fs-5 text-primary" id="totalDisplay">0 ກີບ</span>
-          </div>
-          <div id="thbTotalRow" class="d-none d-flex justify-content-between small text-warning mt-1">
-            <span>ເທົ່າກັບ THB:</span>
-            <span id="thbTotalDisplay"></span>
-          </div>
-        </div>
-
-        <!-- Note -->
-        <input type="text" id="noteInput" class="form-control form-control-sm mb-2"
-               placeholder="ໝາຍເຫດ (ຖ້າມີ)..." style="border-radius:8px;"/>
-
-        <!-- Payment buttons -->
-        <div class="d-grid gap-2">
-          <button class="pay-btn pay-btn-cash" onclick="openPaymentModal()">
-            <div class="pay-icon"><i class="bi bi-cash"></i></div>
-            <div><div class="pay-label">ເງິນສົດ</div><div class="pay-desc">Cash Payment</div></div>
-          </button>
-          <button class="pay-btn pay-btn-transfer" onclick="submitSale('transfer')">
-            <div class="pay-icon"><i class="bi bi-phone"></i></div>
-            <div><div class="pay-label">ໂອນເງິນ</div><div class="pay-desc">Bank Transfer / QR</div></div>
-          </button>
-          <button class="pay-btn pay-btn-debt" onclick="submitSale('debt')">
-            <div class="pay-icon"><i class="bi bi-truck"></i></div>
-            <div><div class="pay-label">ຈັດສົ່ງ</div><div class="pay-desc">ຄ້າງຊຳລະ</div></div>
-          </button>
-          <button class="btn btn-outline-secondary btn-sm rounded-pill" onclick="toggleRate()">
-            <i class="bi bi-currency-exchange me-1"></i>ອັດຕາແລກປ່ຽນ
-          </button>
+        <div id="customerSuggestions" class="dropdown-menu w-100" style="max-height:240px;overflow-y:auto;margin-top:2px;"></div>
+        <input type="hidden" id="customerId" value=""/>
+        <input type="hidden" id="customerMapUrl" value=""/>
+        <div id="selectedCustomer" class="text-success mt-1 d-none fw-semibold d-flex align-items-center gap-2">
+          <span id="selectedCustomerName"></span>
+          <a id="customerMapBtn" href="#" target="_blank" class="d-none text-danger" title="ເປີດ Google Maps" aria-label="ເປີດ Google Maps">
+            <i class="bi bi-geo-alt-fill"></i>
+          </a>
         </div>
       </div>
     </div>
-  </div>
+
+    <div class="bill-lines" id="billItems"></div>
+
+    <div class="bill-foot">
+      <input type="text" id="noteInput" class="form-control form-control-sm" placeholder="ໝາຍເຫດ (ຖ້າມີ)" aria-label="ໝາຍເຫດ"/>
+      <div class="bill-total"><span>ລວມທັງໝົດ</span><strong id="totalDisplay">0 ກີບ</strong></div>
+      <div id="thbTotalRow" class="d-none d-flex justify-content-between mb-2">
+        <span class="text-muted">ເທົ່າກັບ</span><strong id="thbTotalDisplay"></strong>
+      </div>
+      <div class="pay-row">
+        <button class="pay-btn is-main" onclick="openPaymentModal()">{% include 'icons/banknote.svg' %}ເງິນສົດ</button>
+        <button class="pay-btn" onclick="submitSale('transfer')"><i class="bi bi-qr-code"></i>ໂອນເງິນ</button>
+        <button class="pay-btn" onclick="submitSale('debt')">{% include 'icons/box-truck.svg' %}ຈັດສົ່ງ</button>
+      </div>
+    </div>
+  </aside>
 </div>
 
-<!-- Mobile: cart sheet backdrop -->
+<!-- ມືຖື: ພື້ນຫຼັງຕອນເປີດໃບບິນ ແລະ ແຖບລວມຍອດ -->
 <div id="cartSheetOverlay" onclick="closeCartSheet()"></div>
-
-<!-- Mobile: View Cart floating bar -->
-<div id="viewCartBar" class="pos-view-cart-bar d-lg-none" style="display:none;">
-  <div class="vcb-info">
-    <span class="vcb-badge" id="vcb-count">0 ລາຍການ</span>
-    <span class="vcb-total" id="vcb-total">0 ກີບ</span>
-  </div>
-  <button class="vcb-btn" onclick="openCartSheet()">
-    ໃບບິນ <i class="bi bi-chevron-up ms-1"></i>
-  </button>
-</div>
+<button id="viewCartBar" class="pos-view-cart-bar d-lg-none" style="display:none;" onclick="openCartSheet()">
+  <span id="vcb-count">0 ລາຍການ</span><b id="vcb-total">0 ກີບ</b><em>ເບິ່ງໃບບິນ</em>
+</button>
 
 <!-- Transfer QR modal -->
 <div class="modal fade" id="transferModal" tabindex="-1" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header py-2" style="background:#0dcaf0;">
-        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-phone me-2"></i>ໂອນເງິນ</h5>
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">ໂອນເງິນ</h5>
         <div class="ms-auto d-flex align-items-center gap-2">
           <div class="btn-group btn-group-sm" id="qrCurrencyToggle">
-            <button class="btn btn-dark active fw-bold" id="btnQrLak" onclick="setQrCurrency('LAK')">₭ ກີບ</button>
-            <button class="btn btn-outline-dark fw-bold" id="btnQrThb" onclick="setQrCurrency('THB')">฿ ບາດ</button>
+            <button class="btn btn-primary fw-bold active" id="btnQrLak" onclick="setQrCurrency('LAK')">₭ ກີບ</button>
+            <button class="btn btn-outline-secondary fw-bold" id="btnQrThb" onclick="setQrCurrency('THB')">฿ ບາດ</button>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
@@ -218,7 +123,7 @@
         <!-- LAK QR -->
         <div id="qrLakSection">
           {% if shop_qr %}
-          <img src="{{ shop_qr }}" alt="QR ກີບ" class="img-fluid mb-2 rounded border" style="max-width:200px;max-height:200px;"/>
+          <img src="{{ shop_qr }}" alt="QR ກີບ" class="qr-img img-fluid mb-2 rounded border" style="max-width:200px;max-height:200px;"/>
           {% else %}
           <div class="border rounded d-inline-flex align-items-center justify-content-center mb-2 text-muted small" style="width:160px;height:160px;">
             <div><i class="bi bi-qr-code fs-1 d-block mb-1"></i>ຍັງບໍ່ມີ QR<br/><a href="/settings/" class="small">ຕັ້ງຄ່າ</a></div>
@@ -236,7 +141,7 @@
         <!-- THB QR -->
         <div id="qrThbSection" class="d-none">
           {% if thb_qr %}
-          <img src="{{ thb_qr }}" alt="QR ບາດ" class="img-fluid mb-2 rounded border" style="max-width:200px;max-height:200px;"/>
+          <img src="{{ thb_qr }}" alt="QR ບາດ" class="qr-img img-fluid mb-2 rounded border" style="max-width:200px;max-height:200px;"/>
           {% else %}
           <div class="border rounded d-inline-flex align-items-center justify-content-center mb-2 text-muted small" style="width:160px;height:160px;">
             <div><i class="bi bi-qr-code fs-1 d-block mb-1"></i>ຍັງບໍ່ມີ QR ບາດ<br/><a href="/settings/" class="small">ຕັ້ງຄ່າ</a></div>
@@ -267,9 +172,9 @@
 <div class="modal fade" id="paymentModal" tabindex="-1" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-success text-white">
-        <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>ຊໍາລະເງິນສົດ</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">ຊໍາລະເງິນສົດ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body pb-2">
         <!-- Currency switch -->
@@ -348,10 +253,10 @@
         <h5 class="mt-2 fw-bold">ສໍາເລັດ!</h5>
         <p class="small text-muted mb-3" id="saleNoDisplay"></p>
         <div class="d-grid gap-2">
-          <a id="receiptLink" href="#" target="_blank" class="btn btn-outline-primary btn-sm">
+          <a id="receiptLink" href="#" target="_blank" class="btn btn-outline-primary">
             <i class="bi bi-printer me-1"></i>ພິມໃບບິນ
           </a>
-          <button class="btn btn-primary btn-sm" onclick="newBill()">
+          <button class="btn btn-primary btn-lg" onclick="newBill()">
             <i class="bi bi-plus me-1"></i>ບິນໃໝ່
           </button>
         </div>
@@ -585,17 +490,12 @@ const searchInput = document.getElementById('productSearch');
 let prodFocusIdx = -1;
 
 function getProdItems() {
-  return document.querySelectorAll('#searchResults .product-tile, #searchResults .list-group-item');
+  return document.querySelectorAll('#searchResults .product-tile, #searchResults .product-row');
 }
 
 function highlightProd(idx) {
   const items = getProdItems();
-  items.forEach((el, i) => {
-    el.style.outline = (i === idx) ? '2px solid #6366f1' : '';
-    el.style.background = (i === idx)
-      ? (document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#1e1b4b' : '#ede9fe')
-      : '';
-  });
+  items.forEach((el, i) => el.classList.toggle('kb-focus', i === idx));
   if (items[idx]) items[idx].scrollIntoView({ block: 'nearest' });
 }
 
@@ -635,7 +535,7 @@ searchInput.addEventListener('keydown', function(e) {
 searchInput.addEventListener('input', function() {
   clearTimeout(searchTimer);
   const q = this.value.trim();
-  if (!q) { document.getElementById('searchResults').innerHTML = ''; document.getElementById('resultCount').textContent = ''; return; }
+  if (!q) { reloadTab(); return; }
   searchTimer = setTimeout(() => doSearch(q, false), 300);
 });
 
@@ -645,35 +545,41 @@ function doSearch(q, autoAdd) {
       if (autoAdd && products.length === 1) {
         addToCart(products[0]);
         searchInput.value = '';
+        reloadTab();
         return;
       }
+      markTab(null);
       renderResults(products);
     });
 }
 
 function clearSearch() {
   searchInput.value = '';
-  document.getElementById('searchResults').innerHTML = '';
-  document.getElementById('resultCount').textContent = '';
+  reloadTab();
   searchInput.focus();
 }
 
-// ─── Suggestions ───
-function loadSuggestions(mode, btn) {
-  document.querySelectorAll('#suggestTabs .nav-link').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  fetch(`/pos/suggestions?mode=${mode}`)
-    .then(r => r.json()).then(renderResults);
+// ─── ໝວດສິນຄ້າ ───
+let currentTab = document.querySelector('#suggestTabs .chip');
+function markTab(btn) { document.querySelectorAll('#suggestTabs .chip').forEach(b => b.classList.toggle('active', b === btn)); }
+function loadSuggestions(url, btn) {
+  currentTab = btn;
+  markTab(btn);
+  searchInput.value = '';
+  fetch(url).then(r => r.json()).then(list => {
+    // ຜູ້ໃຊ້ອາດພິມຄົ້ນຫາ ຫຼື ປ່ຽນໝວດແລ້ວ ກ່ອນຂໍ້ມູນມາຮອດ
+    if (btn.classList.contains('active') && !searchInput.value.trim()) renderResults(list);
+  });
 }
+function reloadTab() { currentTab.click(); }
 
 let viewMode = localStorage.getItem('posView') || 'grid';
 
-function setView(mode, btn) {
+function setView(mode) {
   viewMode = mode;
   localStorage.setItem('posView', mode);
   document.getElementById('btnGrid').classList.toggle('active', mode === 'grid');
   document.getElementById('btnList').classList.toggle('active', mode === 'list');
-  // Re-render with last data if available
   if (lastProducts.length) renderResults(lastProducts);
 }
 
@@ -683,90 +589,46 @@ function imgUrl(p) {
   return p.image ? `/static/uploads/products/${p.image}` : '';
 }
 
+const PIC = `{% include 'icons/delivery-package.svg' %}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmtQty = q => Number(q).toLocaleString('en', { maximumFractionDigits: 2 });
+
 function renderResults(products) {
   lastProducts = products;
   prodFocusIdx = -1;
   const div = document.getElementById('searchResults');
-  document.getElementById('resultCount').textContent = products.length ? `${products.length} ລາຍການ` : '';
   if (!products.length) {
-    const q = document.getElementById('productSearch').value.trim();
-    div.innerHTML = `<div class="text-center py-4">
-      <i class="bi bi-search text-muted" style="font-size:2rem;opacity:.3;"></i>
-      <p class="text-muted small mt-2 mb-2">ບໍ່ພົບສິນຄ້າ <strong>"${q}"</strong></p>
-      <a href="/products/add" class="btn btn-sm btn-outline-primary rounded-pill px-3" target="_blank">
-        <i class="bi bi-plus-circle me-1"></i>ເພີ່ມສິນຄ້າໃໝ່
-      </a>
+    const q = searchInput.value.trim();
+    div.innerHTML = `<div class="text-center text-muted py-5">
+      <p>${q ? `ບໍ່ພົບສິນຄ້າ <strong>"${esc(q)}"</strong>` : 'ຍັງບໍ່ມີສິນຄ້າໃນໝວດນີ້'}</p>
+      {% if current_user.can_manage_products() %}<a href="/products/add" class="btn btn-outline-primary" target="_blank">ເພີ່ມສິນຄ້າໃໝ່</a>{% endif %}
     </div>`;
     return;
   }
 
-  if (viewMode === 'list') {
-    div.innerHTML = `<div class="list-group list-group-flush">` +
-      products.map(p => {
-        const img = imgUrl(p);
-        const cItem = cart.find(ci => ci.product_id === p.id);
-        const cQty  = cItem ? cItem.qty : 0;
-        const listAction = cQty > 0
-          ? `<div class="tile-stepper ms-1" style="flex-shrink:0;">
-               <button class="tile-step-btn tile-step-minus" onclick="event.stopPropagation();stepCart(${p.id},-1)">−</button>
-               <span class="tile-step-qty">${Number.isInteger(cQty) ? cQty : cQty.toFixed(1)}</span>
-               <button class="tile-step-btn tile-step-plus" onclick="event.stopPropagation();stepCart(${p.id},+1)">+</button>
-             </div>`
-          : `<button class="tile-add-btn" onclick='event.stopPropagation();addToCart(${JSON.stringify(p)})'>+</button>`;
-        return `
-        <div class="list-group-item list-group-item-action px-2 py-2 d-flex align-items-center gap-2 ${cQty > 0 ? 'product-in-cart' : ''}"
-             onclick='addToCart(${JSON.stringify(p)})' style="cursor:pointer;">
-          ${img
-            ? `<img src="${img}" class="rounded" style="width:48px;height:48px;object-fit:cover;flex-shrink:0;"/>`
-            : `<div class="rounded bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
-                style="width:48px;height:48px;"><i class="bi bi-box-seam text-secondary"></i></div>`}
-          <div class="flex-grow-1 min-width-0">
-            <div class="fw-semibold small text-truncate">${p.name}</div>
-            <small class="text-muted">${p.code} · ${p.stock_qty} ${p.unit}</small>
-          </div>
-          <div class="text-end flex-shrink-0">
-            <div class="fw-bold text-success small">${Number(p.sell_price).toLocaleString()}</div>
-            ${p.price_thb > 0 ? `<small class="text-warning">฿${Number(p.price_thb)}</small>` : ''}
-          </div>
-          ${listAction}
-        </div>`;
-      }).join('') + `</div>`;
-  } else {
-    div.innerHTML = `<div class="row g-2">` +
-      products.map(p => {
-        const img = imgUrl(p);
-        const cItem = cart.find(ci => ci.product_id === p.id);
-        const cQty  = cItem ? cItem.qty : 0;
-        const tileAction = cQty > 0
-          ? `<div class="tile-stepper">
-               <button class="tile-step-btn tile-step-minus" onclick="event.stopPropagation();stepCart(${p.id},-1)">−</button>
-               <span class="tile-step-qty">${Number.isInteger(cQty) ? cQty : cQty.toFixed(1)}</span>
-               <button class="tile-step-btn tile-step-plus" onclick="event.stopPropagation();stepCart(${p.id},+1)">+</button>
-             </div>`
-          : `<button class="tile-add-btn" onclick='event.stopPropagation();addToCart(${JSON.stringify(p)})'>+ ADD</button>`;
-        return `
-        <div class="col-6 col-md-4">
-          <div class="card product-tile h-100 ${cQty > 0 ? 'product-in-cart' : ''}" onclick='addToCart(${JSON.stringify(p)})'>
-            ${img ? `<img src="${img}" class="card-img-top" style="height:80px;object-fit:cover;border-radius:8px 8px 0 0;"/>` : ''}
-            <div class="card-body p-2 text-center d-flex flex-column align-items-center">
-              ${!img ? '<i class="bi bi-box-seam text-primary fs-4"></i>' : ''}
-              <p class="small fw-semibold mb-0 mt-1 text-truncate w-100" title="${p.name}">${p.name}</p>
-              <p class="small text-muted mb-1">${p.code}</p>
-              <p class="fw-bold text-success mb-0">${Number(p.sell_price).toLocaleString()} ກີບ</p>
-              ${p.price_thb > 0 ? `<small class="text-warning">฿${Number(p.price_thb).toLocaleString()}</small><br/>` : ''}
-              <small class="text-muted mb-1">Stock: ${p.stock_qty} ${p.unit}</small>
-              <div class="mt-auto pt-1 w-100 text-center">${tileAction}</div>
-            </div>
-          </div>
-        </div>`;
-      }).join('') + `</div>`;
-  }
+  const list = viewMode === 'list';
+  div.innerHTML = `<div class="${list ? '' : 'tiles'}">` + products.map(p => {
+    const inCart = cart.find(i => i.product_id === p.id);
+    const src = imgUrl(p);
+    const pic = `<div class="p-pic">${src ? `<img src="${esc(src)}" alt="" loading="lazy"/>` : PIC}</div>`;
+    const name = `<div class="p-name" title="${esc(p.name)}">${esc(p.name)}</div>`;
+    const price = `<div class="p-price">${Number(p.sell_price).toLocaleString()}${p.price_thb > 0 ? ` <small>฿${Number(p.price_thb).toLocaleString()}</small>` : ''}</div>`;
+    const level = p.stock_qty <= 0 ? 'out' : p.stock_qty <= 5 ? 'low' : '';
+    const stock = `<div class="p-stock ${level}">${level === 'out' ? 'ສິນຄ້າໝົດ' : `ເຫຼືອ ${fmtQty(p.stock_qty)} ${esc(p.unit)}`}</div>`;
+    const step = inCart ? `<div class="stepper">
+        <button class="step-btn" aria-label="ຫຼຸດ" onclick="event.stopPropagation();stepCart(${p.id},-1)">−</button>
+        <span class="step-qty">${fmtQty(inCart.qty)}</span>
+        <button class="step-btn" aria-label="ເພີ່ມ" onclick="event.stopPropagation();stepCart(${p.id},+1)">+</button>
+      </div>` : '';
+    const cls = inCart ? 'product-in-cart' : '';
+    return list
+      ? `<div class="product-row ${cls}" onclick="addById(${p.id})">${pic}<div>${name}<small class="text-muted">${esc(p.code)}</small></div>${price}${step || stock}</div>`
+      : `<div class="product-tile ${cls}" onclick="addById(${p.id})">${pic}${name}${price}${step || stock}</div>`;
+  }).join('') + '</div>';
 }
+function addById(id) { addToCart(lastProducts.find(p => p.id === id)); }
 
-// Restore saved view
-window.addEventListener('DOMContentLoaded', () => {
-  setView(viewMode, document.getElementById(viewMode === 'list' ? 'btnList' : 'btnGrid'));
-});
+window.addEventListener('DOMContentLoaded', () => { setView(viewMode); renderCart(true); });
 
 // ─── Cart ───
 function addToCart(p) {
@@ -784,44 +646,23 @@ function addToCart(p) {
 function renderCart(silent = false) {
   const div = document.getElementById('billItems');
   if (!cart.length) {
-    div.innerHTML = '<p class="text-muted text-center mt-4" id="emptyMsg">ຍັງບໍ່ມີລາຍການ</p>';
+    div.innerHTML = `<div class="bill-empty">{% include 'icons/shopping-cart.svg' %}<span>ແຕະສິນຄ້າ ຫຼື ສະແກນ Barcode<br/>ເພື່ອເພີ່ມໃສ່ໃບບິນ</span></div>`;
     recalc();
     if (!silent) socket.emit('cart_update', { items: [], total: 0 });
     _updateViewCartBar();
     return;
   }
   div.innerHTML = cart.map((it, idx) => {
-    const lineTotal = it.unit_price * it.qty;
-    const priceChanged = it.unit_price !== it.orig_price;
+    const changed = it.unit_price !== it.orig_price;
     return `
-    <div class="border-bottom pb-1 mb-1">
-      <div class="d-flex align-items-start gap-1">
-        <div class="flex-grow-1">
-          <span class="small fw-semibold">${it.name}</span>
-          <div class="d-flex align-items-center gap-1 mt-1 flex-wrap">
-            <!-- Qty -->
-            <input type="number" class="form-control form-control-sm qty-input" style="width:65px;"
-                   value="${it.qty}" min="0.01" step="1"
-                   onchange="updateQty(${idx}, this.value)" title="ຈໍານວນ"/>
-            <small class="text-muted">${it.unit}</small>
-            <!-- Price override -->
-            <div class="input-group input-group-sm" style="width:110px;" title="ລາຄາ/ໜ່ວຍ">
-              <input type="number" class="form-control form-control-sm ${priceChanged ? 'border-warning' : ''}"
-                     value="${it.unit_price}" min="0" step="1000"
-                     onchange="updatePrice(${idx}, this.value)"/>
-              <button class="btn btn-outline-secondary btn-sm px-1" title="ລາຄາເດີມ"
-                      onclick="resetPrice(${idx})" ${!priceChanged ? 'disabled' : ''}>
-                <i class="bi bi-arrow-counterclockwise"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-        <div class="text-end small ms-1">
-          <span class="fw-bold text-primary">${Number(lineTotal).toLocaleString()}</span><br/>
-          <button class="btn btn-sm btn-link text-danger p-0" onclick="removeItem(${idx})">
-            <i class="bi bi-x-circle"></i>
-          </button>
-        </div>
+    <div class="bill-line">
+      <div class="top"><span>${esc(it.name)}</span><b>${Number(it.unit_price * it.qty).toLocaleString()}</b></div>
+      <div class="sub">
+        <input type="number" class="in-qty" value="${it.qty}" min="0.01" step="any" onchange="updateQty(${idx}, this.value)" aria-label="ຈຳນວນ"/>
+        <span>${esc(it.unit)} ×</span>
+        <input type="number" class="in-price ${changed ? 'changed' : ''}" value="${it.unit_price}" min="0" step="any" onchange="updatePrice(${idx}, this.value)" aria-label="ລາຄາຕໍ່ໜ່ວຍ"/>
+        ${changed ? `<button class="line-btn" onclick="resetPrice(${idx})" title="ກັບເປັນລາຄາເດີມ" aria-label="ກັບເປັນລາຄາເດີມ"><i class="bi bi-arrow-counterclockwise"></i></button>` : ''}
+        <button class="line-btn ms-auto" onclick="removeItem(${idx})" title="ເອົາອອກ" aria-label="ເອົາອອກ"><i class="bi bi-x-lg"></i></button>
       </div>
     </div>`;
   }).join('');
@@ -837,6 +678,7 @@ function renderCart(silent = false) {
 function updateQty(idx, val) {
   cart[idx].qty = Math.max(0.01, parseFloat(val) || 0.01);
   renderCart();
+  if (lastProducts.length) renderResults(lastProducts);
 }
 function updatePrice(idx, val) {
   cart[idx].unit_price = Math.max(0, parseFloat(val) || 0);
@@ -1032,11 +874,11 @@ function setQrCurrency(cur) {
   if (cur === 'THB') {
     const thbAmt = Math.ceil(total / rate);
     amtEl.textContent = thbAmt.toLocaleString() + ' ฿';
-    amtEl.className = 'fw-bold text-warning';
+    amtEl.className = 'fw-bold text-primary';
     lakSec.classList.add('d-none');
     thbSec.classList.remove('d-none');
-    btnLak.classList.remove('active'); btnLak.className = 'btn btn-outline-dark fw-bold';
-    btnThb.classList.add('active');    btnThb.className = 'btn btn-dark fw-bold active';
+    btnLak.classList.remove('active'); btnLak.className = 'btn btn-outline-secondary fw-bold';
+    btnThb.classList.add('active');    btnThb.className = 'btn btn-primary fw-bold active';
     socket.emit('transfer_show', {
       total: Math.ceil(total / rate), currency: 'THB', qr: absUrl(THB_QR),
       bank_name: THB_BANK_NAME, account_name: THB_BANK_ACC_NAME, account_no: THB_BANK_ACC_NO,
@@ -1046,8 +888,8 @@ function setQrCurrency(cur) {
     amtEl.className = 'fw-bold text-primary';
     lakSec.classList.remove('d-none');
     thbSec.classList.add('d-none');
-    btnLak.className = 'btn btn-dark fw-bold active';
-    btnThb.className = 'btn btn-outline-dark fw-bold';
+    btnLak.className = 'btn btn-primary fw-bold active';
+    btnThb.className = 'btn btn-outline-secondary fw-bold';
     socket.emit('transfer_show', {
       total, currency: 'LAK', qr: absUrl(SHOP_QR),
       bank_name: BANK_NAME, account_name: BANK_ACC_NAME, account_no: BANK_ACC_NO,
@@ -1103,11 +945,12 @@ function doSubmit(type, paidAmount) {
 function newBill() {
   successModal.hide();
   clearBill();
+  closeCartSheet();
   clearSearch();
 }
 
 // Load best sellers on page load
-loadSuggestions('bestseller', document.querySelector('#suggestTabs .nav-link'));
+reloadTab();
 
 // ── Mobile: cart bottom sheet ──
 function openCartSheet() {

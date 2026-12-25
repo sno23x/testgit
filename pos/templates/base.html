@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#0f172a"/>
+  <meta name="theme-color" content="#0c4a3e"/>
   <title>{% block title %}ລະບົບ POS – ຮ້ານວັນນາຂາຍເຄື່ອງກໍ່ສ້າງ{% endblock %}</title>
   <!-- Noto Sans Lao -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wdth,wght@100,300;100,400;100,600;100,700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='green1') }}"/>
   <!-- Apply dark mode BEFORE page renders to prevent white flash -->
   <script>
     (function() {
@@ -28,19 +28,16 @@
 
     <!-- Brand -->
     <a class="sidebar-brand" href="{{ url_for('pos.dashboard') }}">
-      <div class="brand-icon">
-        <i class="bi bi-building"></i>
-      </div>
-      <span class="brand-text">ຮ້ານວັນນາ<br/>ຂາຍເຄື່ອງກໍ່ສ້າງ</span>
+      <span>ຮ້ານວັນນາ<small>ຂາຍເຄື່ອງກໍ່ສ້າງ</small></span>
     </a>
 
     <!-- Navigation -->
-    <ul class="nav flex-column mb-auto px-2 pt-1 flex-grow-1" id="sidebarNav">
+    <ul class="nav flex-column" id="sidebarNav">
 
       <!-- Dashboard -->
       <li class="nav-item">
         <a href="{{ url_for('pos.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'pos.dashboard' }}">
-          <span class="nav-icon ni-purple"><i class="bi bi-speedometer2"></i></span>ໜ້າຫຼັກ
+          {% include 'icons/home.svg' %}ໜ້າຫຼັກ
         </a>
       </li>
 
@@ -49,66 +46,66 @@
 
       <li class="nav-item">
         <a href="{{ url_for('pos.pos_page') }}" class="nav-link {{ 'active' if request.endpoint == 'pos.pos_page' }}">
-          <span class="nav-icon ni-blue"><i class="bi bi-cart-check"></i></span>ໜ້າຂາຍ (POS)
+          {% include 'icons/shopping-cart.svg' %}ໜ້າຂາຍ (POS)
         </a>
       </li>
       {% if current_user.can_manage_products() %}
       <li class="nav-item">
         <a href="{{ url_for('products.list_products') }}" class="nav-link {{ 'active' if 'products' in request.endpoint }}">
-          <span class="nav-icon ni-teal"><i class="bi bi-box-seam"></i></span>ສິນຄ້າ / Stock
+          {% include 'icons/delivery-package.svg' %}ສິນຄ້າ / Stock
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('stock_in.list_stock_ins') }}" class="nav-link {{ 'active' if 'stock_in' in request.endpoint }}">
-          <span class="nav-icon ni-teal"><i class="bi bi-box-arrow-in-down"></i></span>ຮັບສິນຄ້າເຂົ້າ
+          {% include 'icons/download.svg' %}ຮັບສິນຄ້າເຂົ້າ
         </a>
       </li>
       {% endif %}
       <li class="nav-item">
         <a href="{{ url_for('customers.list_customers') }}" class="nav-link {{ 'active' if 'customers' in request.endpoint }}">
-          <span class="nav-icon ni-green"><i class="bi bi-people"></i></span>ລູກຄ້າ
+          {% include 'icons/team.svg' %}ລູກຄ້າ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('debts.list_debts') }}" class="nav-link {{ 'active' if 'debts' in request.endpoint }}">
-          <span class="nav-icon ni-amber"><i class="bi bi-credit-card"></i></span>ໜີ້ສິນ
+          {% include 'icons/receipt.svg' %}ໜີ້ສິນ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('quotations.list_quotations') }}" class="nav-link {{ 'active' if 'quotations' in request.endpoint }}">
-          <span class="nav-icon ni-blue"><i class="bi bi-file-earmark-text"></i></span>ໃບສະເໜີລາຄາ
+          {% include 'icons/document.svg' %}ໃບສະເໜີລາຄາ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('calculator.index') }}" class="nav-link {{ 'active' if 'calculator' in request.endpoint }}">
-          <span class="nav-icon ni-purple"><i class="bi bi-calculator"></i></span>ຄຳນວນວັດສະດຸ
+          {% include 'icons/calculator.svg' %}ຄຳນວນວັດສະດຸ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('chat.index') }}" class="nav-link {{ 'active' if 'chat' in request.endpoint }}">
-          <span class="nav-icon ni-green"><i class="bi bi-chat-dots"></i></span>
+          {% include 'icons/chat-bubble.svg' %}
           <span class="flex-grow-1">ແຊັດທີມ</span>
-          <span id="chatBadge" class="badge bg-danger rounded-pill" style="display:none;min-width:20px;"></span>
+          <span id="chatBadge" class="badge bg-danger" style="display:none;min-width:20px;"></span>
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('dm.index') }}" class="nav-link {{ 'active' if 'dm' in request.endpoint }}">
-          <span class="nav-icon ni-pink"><i class="bi bi-chat-left-dots"></i></span>
+          {% include 'icons/wave-hello.svg' %}
           <span class="flex-grow-1">ແຊັດສ່ວນຕົວ</span>
-          <span id="dmBadge" class="badge bg-danger rounded-pill" style="display:none;min-width:20px;"></span>
+          <span id="dmBadge" class="badge bg-danger" style="display:none;min-width:20px;"></span>
         </a>
       </li>
       {% if current_user.is_accountant() %}
       <li class="nav-item">
         <a href="{{ url_for('expenses.list_expenses') }}" class="nav-link {{ 'active' if 'expenses' in request.endpoint }}">
-          <span class="nav-icon ni-amber"><i class="bi bi-cash-stack"></i></span>ລາຍຮັບ/ລາຍຈ່າຍ
+          {% include 'icons/banknote.svg' %}ລາຍຮັບ/ລາຍຈ່າຍ
         </a>
       </li>
       {% endif %}
       {% if current_user.is_admin() %}
       <li class="nav-item">
         <a href="{{ url_for('employees.list_employees') }}" class="nav-link {{ 'active' if 'employees' in request.endpoint }}">
-          <span class="nav-icon ni-purple"><i class="bi bi-person-badge"></i></span>ພະນັກງານ
+          {% include 'icons/person.svg' %}ພະນັກງານ
         </a>
       </li>
       {% endif %}
@@ -119,29 +116,29 @@
 
       <li class="nav-item">
         <a href="{{ url_for('payroll.index') }}" class="nav-link {{ 'active' if 'payroll' in request.endpoint }}">
-          <span class="nav-icon ni-amber"><i class="bi bi-wallet2"></i></span>ເງິນເດືອນ
+          {% include 'icons/wallet.svg' %}ເງິນເດືອນ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('salary_advance.list_advances') }}" class="nav-link {{ 'active' if 'salary_advance' in request.endpoint }}">
-          <span class="nav-icon ni-amber"><i class="bi bi-cash-coin"></i></span>ເບີກເງິນລ່ວງໜ້າ
+          {% include 'icons/coin.svg' %}ເບີກເງິນລ່ວງໜ້າ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('reports.index') }}" class="nav-link {{ 'active' if request.endpoint == 'reports.index' }}">
-          <span class="nav-icon ni-blue"><i class="bi bi-bar-chart-line"></i></span>ລາຍງານຍອດຂາຍ
+          {% include 'icons/column-chart.svg' %}ລາຍງານຍອດຂາຍ
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('reports.margin_report') }}" class="nav-link {{ 'active' if request.endpoint == 'reports.margin_report' }}">
-          <span class="nav-icon ni-green"><i class="bi bi-graph-up-arrow"></i></span>ລາຍງານກຳໄລ
+          {% include 'icons/growth-arrow.svg' %}ລາຍງານກຳໄລ
         </a>
       </li>
       {% endif %}
       {% if current_user.is_admin() %}
       <li class="nav-item">
         <a href="{{ url_for('settings.index') }}" class="nav-link {{ 'active' if 'settings' in request.endpoint }}">
-          <span class="nav-icon ni-slate"><i class="bi bi-gear"></i></span>ຕັ້ງຄ່າລະບົບ
+          {% include 'icons/settings.svg' %}ຕັ້ງຄ່າລະບົບ
         </a>
       </li>
       {% endif %}
@@ -150,7 +147,7 @@
     <!-- Sidebar footer: user info -->
     <div class="sidebar-footer">
       <span><i class="bi bi-person-circle me-1"></i>{{ current_user.name }}</span>
-      <a href="{{ url_for('auth.logout') }}" title="ອອກຈາກລະບົບ">
+      <a href="{{ url_for('auth.logout') }}" title="ອອກຈາກລະບົບ" aria-label="ອອກຈາກລະບົບ">
         <i class="bi bi-box-arrow-right fs-5"></i>
       </a>
     </div>
@@ -160,13 +157,13 @@
   <div class="flex-grow-1 d-flex flex-column" id="main-content">
 
     <!-- Top bar -->
-    <header class="topbar d-flex align-items-center px-3 px-lg-4 gap-3 no-print">
-      <button class="btn btn-sm btn-outline-secondary d-lg-none" id="toggleSidebar">
+    <header class="topbar d-flex align-items-center px-3 gap-3 no-print">
+      <button class="btn btn-sm btn-outline-secondary d-lg-none" id="toggleSidebar" aria-label="ເປີດເມນູ">
         <i class="bi bi-list"></i>
       </button>
       <h6 class="page-title mb-0">{% block page_title %}{% endblock %}</h6>
       <div class="ms-auto d-flex align-items-center gap-3">
-        <button class="btn btn-sm btn-outline-secondary" id="darkToggle" title="Dark / Light mode" onclick="toggleDark()">
+        <button class="btn btn-sm btn-outline-secondary" id="darkToggle" title="ປ່ຽນໂໝດມືດ / ສະຫວ່າງ" aria-label="ປ່ຽນໂໝດມືດ / ສະຫວ່າງ" onclick="toggleDark()">
           <i class="bi bi-moon-stars-fill" id="darkIcon"></i>
         </button>
         <span class="text-muted d-none d-sm-flex align-items-center gap-1" style="font-size:inherit;">
@@ -176,7 +173,7 @@
     </header>
 
     <!-- Flash messages -->
-    <div class="px-3 px-lg-4 pt-2 flash-area no-print">
+    <div class="px-3 pt-2 flash-area no-print">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for cat, msg in messages %}
           <div class="alert alert-{{ cat }} alert-dismissible fade show py-2 mb-2" role="alert">
@@ -191,7 +188,7 @@
       {% endwith %}
     </div>
 
-    <main class="p-3 p-lg-4 flex-grow-1">
+    <main class="p-3 flex-grow-1">
       {% block content %}{% endblock %}
     </main>
   </div>
@@ -206,26 +203,26 @@
 
   <a href="{{ url_for('pos.dashboard') }}"
      class="mbn-item {{ 'active' if request.endpoint == 'pos.dashboard' }}">
-    <i class="bi bi-house-fill"></i>
+    {% include 'icons/home.svg' %}
     <span>ໜ້າຫຼັກ</span>
   </a>
 
   <a href="{{ url_for('pos.pos_page') }}"
      class="mbn-item {{ 'active' if request.endpoint == 'pos.pos_page' }}">
-    <i class="bi bi-cart-check-fill"></i>
-    <span>POS</span>
+    {% include 'icons/shopping-cart.svg' %}
+    <span>ຂາຍ</span>
   </a>
 
   <a href="{{ url_for('customers.list_customers') }}"
      class="mbn-item {{ 'active' if 'customers' in request.endpoint }}">
-    <i class="bi bi-people-fill"></i>
+    {% include 'icons/team.svg' %}
     <span>ລູກຄ້າ</span>
   </a>
 
   {% if current_user.is_accountant() %}
   <a href="{{ url_for('reports.index') }}"
      class="mbn-item {{ 'active' if 'reports' in request.endpoint }}">
-    <i class="bi bi-bar-chart-fill"></i>
+    {% include 'icons/column-chart.svg' %}
     <span>ລາຍງານ</span>
   </a>
   {% endif %}
@@ -233,7 +230,7 @@
   {% if current_user.is_admin() %}
   <a href="{{ url_for('settings.index') }}"
      class="mbn-item {{ 'active' if 'settings' in request.endpoint }}">
-    <i class="bi bi-gear-fill"></i>
+    {% include 'icons/settings.svg' %}
     <span>ຕັ້ງຄ່າ</span>
   </a>
   {% endif %}
@@ -252,22 +249,22 @@
 <div class="modal fade" id="barcodeScanModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
     <div class="modal-content">
-      <div class="modal-header bg-primary text-white py-2">
+      <div class="modal-header py-2">
         <h6 class="modal-title fw-bold mb-0">
           <i class="bi bi-camera me-2"></i>ສະແກນ Barcode
         </h6>
         <div class="ms-auto d-flex gap-2 align-items-center">
           <!-- Zoom controls (shown when device supports zoom) -->
           <div id="zoomControls" style="display:none;" class="d-flex align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-outline-light px-2 py-0" onclick="adjustZoom(-0.5)" title="ຫຼຸດ Zoom">−</button>
-            <span id="zoomLabel" class="text-white small" style="min-width:2.8rem;text-align:center;">1×</span>
-            <button type="button" class="btn btn-sm btn-outline-light px-2 py-0" onclick="adjustZoom(+0.5)" title="ເພີ່ມ Zoom">+</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="adjustZoom(-0.5)" title="ຫຼຸດ Zoom">−</button>
+            <span id="zoomLabel" class="small" style="min-width:2.8rem;text-align:center;">1×</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="adjustZoom(+0.5)" title="ເພີ່ມ Zoom">+</button>
           </div>
-          <button type="button" class="btn btn-sm btn-outline-light" id="torchBtn"
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="torchBtn"
                   title="ໄຟສ່ອງ" style="display:none;" onclick="toggleTorch()">
             <i class="bi bi-lightning-charge-fill"></i>
           </button>
-          <button type="button" class="btn-close btn-close-white" id="scanCloseBtn"></button>
+          <button type="button" class="btn-close" id="scanCloseBtn"></button>
         </div>
       </div>
       <div class="modal-body p-0 position-relative overflow-hidden" style="background:#000;">
@@ -283,7 +280,7 @@
             <div style="position:absolute;bottom:0;right:0;width:28px;height:28px;border-bottom:3px solid #fff;border-right:3px solid #fff;border-radius:0 0 3px 0;"></div>
             <div id="scanLine" style="
               position:absolute;left:4px;right:4px;height:2px;
-              background:linear-gradient(90deg,transparent,#22c55e,transparent);
+              background:#2f9f7c;
               animation:scanMove 1.8s ease-in-out infinite;top:0;"></div>
           </div>
         </div>
@@ -410,7 +407,7 @@
     _html5Qr.applyVideoConstraints({ advanced: [{ torch: _torchOn }] });
     const btn = document.getElementById('torchBtn');
     btn.classList.toggle('btn-warning', _torchOn);
-    btn.classList.toggle('btn-outline-light', !_torchOn);
+    btn.classList.toggle('btn-outline-secondary', !_torchOn);
   }
 
   function _stopScanner() {
@@ -462,12 +459,18 @@
     setTimeout(() => bootstrap.Alert.getOrCreateInstance(el)?.close(), 4000);
   });
 
+  // ເລື່ອນເມນູໃຫ້ເຫັນໜ້າທີ່ເປີດຢູ່
+  const _nav = document.getElementById('sidebarNav'), _on = _nav.querySelector('.active');
+  if (_on) _nav.scrollTop = _on.offsetTop - _nav.offsetTop - _nav.clientHeight / 2;
+
   // Dark mode
   function applyDark(on) {
     document.documentElement.setAttribute('data-bs-theme', on ? 'dark' : 'light');
     var icon = document.getElementById('darkIcon');
     if (icon) icon.className = on ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
     localStorage.setItem('darkMode', on ? '1' : '0');
+    document.querySelector('meta[name=theme-color]').content = on ? '#0e1512' : '#0c4a3e';
+    document.dispatchEvent(new Event('themechange'));
   }
   function toggleDark() {
     var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';

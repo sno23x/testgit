@@ -15,7 +15,7 @@
 
     <!-- Header -->
     <div class="dm-left-header">
-      <i class="bi bi-chat-left-dots-fill" style="color:rgba(255,255,255,.75);font-size:1.1rem;"></i>
+      <i class="bi bi-chat-left-dots-fill" style="color:var(--primary);font-size:1.1rem;"></i>
       <span class="dm-left-title">ຫ້ອງສົນທະນາ</span>
       <button class="dm-new-btn" data-bs-toggle="modal" data-bs-target="#newDmModal">
         <i class="bi bi-pencil-square"></i> ໃໝ່
@@ -68,7 +68,7 @@
         </div>
         {% endfor %}
       {% else %}
-        <div class="text-center py-5 px-3" style="color:#8696a0;">
+        <div class="text-center py-5 px-3" style="color:var(--muted);">
           <div style="font-size:3rem;margin-bottom:10px;opacity:.5;">{% include 'icons/chat-bubble.svg' %}</div>
           <div style="font-weight:600;font-size:.9rem;margin-bottom:4px;">ຍັງບໍ່ມີຫ້ອງສົນທະນາ</div>
           <div style="font-size:.8rem;">ກົດ "ໃໝ່" ເພື່ອເລີ່ມ</div>
@@ -84,8 +84,8 @@
     <!-- Empty state (no room selected) -->
     <div class="dm-empty-state" id="dmEmptyState">
       <div class="dm-empty-icon"><i class="bi bi-chat-left-dots"></i></div>
-      <div style="font-weight:700;font-size:1rem;color:#54656f;">ຍິນດີຕ້ອນຮັບ</div>
-      <div style="font-size:.83rem;color:#8696a0;text-align:center;max-width:220px;line-height:1.5;">
+      <div style="font-weight:700;font-size:1rem;color:var(--muted);">ຍິນດີຕ້ອນຮັບ</div>
+      <div style="font-size:.83rem;color:var(--muted);text-align:center;max-width:220px;line-height:1.5;">
         ເລືອກຫ້ອງຈາກດ້ານຊ້າຍ ຫຼື ກົດ <strong>"ໃໝ່"</strong> ເພື່ອເລີ່ມການສົນທະນາ
       </div>
     </div>
@@ -95,8 +95,7 @@
 
       <!-- Thread header -->
       <div class="dm-right-header">
-        <button class="btn btn-sm btn-outline-secondary d-md-none dm-mobile-back"
-                style="display:none;border:none;background:none;color:#8696a0;font-size:1.1rem;padding:4px 8px;"
+        <button class="btn btn-sm btn-outline-secondary d-md-none dm-mobile-back" style="display:none;border:none;background:none;color:var(--muted);font-size:1.1rem;padding:4px 8px;"
                 onclick="closeMobileRoom()">
           <i class="bi bi-arrow-left"></i>
         </button>
@@ -109,7 +108,7 @@
 
       <!-- Load more -->
       <div class="dm-load-more" id="loadMoreWrap" style="display:none;">
-        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" style="font-size:.78rem;background:rgba(255,255,255,.8);"
+        <button class="btn btn-sm btn-outline-secondary px-3" style=""
                 onclick="loadMoreMessages()">
           <i class="bi bi-arrow-up me-1"></i>ໂຫລດຂໍ້ຄວາມເກົ່າ
         </button>
@@ -121,7 +120,7 @@
       <!-- Upload preview -->
       <div class="dm-upload-preview" id="uploadPreview" style="display:none;">
         <div id="uploadPreviewContent" class="flex-grow-1 d-flex align-items-center gap-2"></div>
-        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="clearUpload()">
+        <button class="btn btn-sm btn-outline-danger px-3" onclick="clearUpload()">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
@@ -156,24 +155,22 @@
   <div class="modal-dialog modal-dialog-centered" style="max-width:430px;">
     <div class="modal-content border-0 shadow-lg overflow-hidden">
 
-      <!-- Modal header with gradient -->
-      <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:18px 20px 16px;display:flex;align-items:center;gap:10px;">
-        <i class="bi bi-chat-plus-fill text-white" style="font-size:1.1rem;"></i>
-        <h6 class="mb-0 fw-bold text-white flex-grow-1">ສ້າງຫ້ອງສົນທະນາ</h6>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      <!-- Modal header -->
+      <div style="padding:18px 20px 16px;display:flex;align-items:center;gap:10px;">
+        <i class="bi bi-chat-plus-fill text-primary" style="font-size:1.1rem;"></i>
+        <h6 class="mb-0 fw-bold flex-grow-1">ສ້າງຫ້ອງສົນທະນາ</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
 
       <div class="modal-body p-0">
 
         <!-- Type selector tabs -->
         <div class="d-flex border-bottom">
-          <button class="flex-fill py-3 border-0 fw-600 fs-sm" id="tabPrivate"
-                  style="background:#fff;color:#6366f1;border-bottom:2px solid #6366f1 !important;font-size:.88rem;"
+          <button class="flex-fill py-3 border-0 fw-600 fs-sm" id="tabPrivate" style="background:transparent;color:var(--primary);border-bottom:2px solid var(--primary) !important;font-size:.88rem;"
                   onclick="setRoomType('private')">
             <i class="bi bi-person-fill me-1"></i>1-on-1
           </button>
-          <button class="flex-fill py-3 border-0 fw-600" id="tabGroup"
-                  style="background:#fff;color:#64748b;border-bottom:2px solid transparent;font-size:.88rem;"
+          <button class="flex-fill py-3 border-0 fw-600" id="tabGroup" style="background:transparent;color:var(--muted);border-bottom:2px solid transparent;font-size:.88rem;"
                   onclick="setRoomType('group')">
             <i class="bi bi-people-fill me-1"></i>ກຸ່ມ
           </button>
@@ -184,31 +181,30 @@
           <!-- Group name -->
           <div id="groupNameWrap" style="display:none;" class="mb-3">
             <label class="form-label small fw-600 mb-1">ຊື່ກຸ່ມ <span class="text-danger">*</span></label>
-            <input type="text" class="form-control rounded-pill" id="groupNameInput"
+            <input type="text" class="form-control" id="groupNameInput"
                    placeholder="ໃສ່ຊື່ກຸ່ມ..." style="padding:9px 16px;">
           </div>
 
           <!-- Search members -->
           <div class="position-relative mb-2">
-            <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:#8696a0;font-size:.83rem;"></i>
-            <input type="text" class="form-control rounded-pill" id="empSearch"
+            <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.83rem;"></i>
+            <input type="text" class="form-control" id="empSearch"
                    placeholder="ຄົ້ນຫາພະນັກງານ..." style="padding:9px 16px 9px 38px;"
                    oninput="filterEmployees()">
           </div>
 
           <!-- Employee list -->
-          <div style="max-height:220px;overflow-y:auto;border:1px solid #f0f2f5;border-radius:10px;" id="empList">
+          <div style="max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;" id="empList">
             {% for emp in employees %}
             <label class="emp-item d-flex align-items-center gap-3 px-3 py-2"
-                   data-name="{{ emp.name|lower }}"
-                   style="cursor:pointer;border-bottom:1px solid #f0f2f5;margin:0;transition:background .12s;"
-                   onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+                   data-name="{{ emp.name|lower }}" style="cursor:pointer;border-bottom:1px solid var(--line);margin:0;transition:background .12s;"
+                   onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
               <input class="form-check-input m-0 flex-shrink-0" type="checkbox"
                      name="member_ids" value="{{ emp.id }}" id="emp{{ emp.id }}">
               <div class="dm-room-avatar" style="width:36px;height:36px;font-size:.8rem;flex-shrink:0;">{{ emp.name[0]|upper }}</div>
               <div>
-                <div style="font-size:.88rem;font-weight:600;color:#111;">{{ emp.name }}</div>
-                <div style="font-size:.73rem;color:#8696a0;">{{ emp.role }}</div>
+                <div style="font-size:.88rem;font-weight:600;color:var(--ink);">{{ emp.name }}</div>
+                <div style="font-size:.73rem;color:var(--muted);">{{ emp.role }}</div>
               </div>
             </label>
             {% endfor %}
@@ -217,9 +213,9 @@
         </div>
       </div>
 
-      <div class="modal-footer border-0 bg-white px-4 py-3 gap-2">
-        <button class="btn btn-light rounded-pill px-4 flex-fill" data-bs-dismiss="modal">ຍົກເລີກ</button>
-        <button class="btn btn-primary rounded-pill px-4 flex-fill fw-600" onclick="createRoom()">
+      <div class="modal-footer px-4 py-3 gap-2">
+        <button class="btn btn-light px-4 flex-fill" data-bs-dismiss="modal">ຍົກເລີກ</button>
+        <button class="btn btn-primary px-4 flex-fill fw-600" onclick="createRoom()">
           <i class="bi bi-check-lg me-1"></i>ສ້າງ
         </button>
       </div>
@@ -229,9 +225,7 @@
 </div>
 
 <!-- Image lightbox -->
-<div id="imgLightbox"
-     style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);
-            cursor:zoom-out;align-items:center;justify-content:center;"
+<div id="imgLightbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);cursor:zoom-out;align-items:center;justify-content:center;"
      onclick="this.style.display='none'">
   <img id="imgLightboxSrc" style="max-width:92vw;max-height:90vh;border-radius:8px;">
 </div>
@@ -356,7 +350,7 @@ function loadMessages(roomId, beforeId) {
         container.innerHTML = `
           <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 20px;opacity:.6;">
             <span style="font-size:2rem;">{% include 'icons/wave-hello.svg' %}</span>
-            <span style="font-size:.85rem;color:#667781;">ເລີ່ມສົນທະນາໄດ້ເລີຍ!</span>
+            <span style="font-size:.85rem;color:var(--muted);">ເລີ່ມສົນທະນາໄດ້ເລີຍ!</span>
           </div>`;
         document.getElementById('loadMoreWrap').style.display = 'none';
         return;
@@ -413,9 +407,7 @@ function buildRow(msg, isGroupStart) {
     inner = `<img src="${msg.file_url}" alt="${escHtml(msg.file_name)}" loading="lazy" onclick="openLightbox('${msg.file_url}')">`;
     if (msg.message) inner += `<div style="margin-top:4px;">${escHtml(msg.message).replace(/\n/g,'<br>')}</div>`;
   } else if (msg.file_url) {
-    inner = `<a href="${msg.file_url}" target="_blank"
-        style="display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;
-               background:rgba(0,0,0,.04);border-radius:6px;padding:8px 10px;">
+    inner = `<a href="${msg.file_url}" target="_blank" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;background:var(--surface-2);border-radius:6px;padding:8px 10px;">
         <i class="bi bi-file-earmark-arrow-down" style="font-size:1.4rem;flex-shrink:0;"></i>
         <span style="font-size:.82rem;word-break:break-all;">${escHtml(msg.file_name || 'ໄຟລ໌')}</span>
       </a>`;
@@ -530,12 +522,12 @@ function setRoomType(type) {
   const tPriv = document.getElementById('tabPrivate');
   const tGrp  = document.getElementById('tabGroup');
   if (type === 'group') {
-    tGrp.style.cssText  = 'background:#fff;color:#6366f1;border-bottom:2px solid #6366f1 !important;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
-    tPriv.style.cssText = 'background:#fff;color:#64748b;border-bottom:2px solid transparent;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
+    tGrp.style.cssText  = 'background:transparent;color:var(--primary);border-bottom:2px solid var(--primary) !important;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
+    tPriv.style.cssText = 'background:transparent;color:var(--muted);border-bottom:2px solid transparent;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
     document.getElementById('groupNameWrap').style.display = '';
   } else {
-    tPriv.style.cssText = 'background:#fff;color:#6366f1;border-bottom:2px solid #6366f1 !important;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
-    tGrp.style.cssText  = 'background:#fff;color:#64748b;border-bottom:2px solid transparent;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
+    tPriv.style.cssText = 'background:transparent;color:var(--primary);border-bottom:2px solid var(--primary) !important;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
+    tGrp.style.cssText  = 'background:transparent;color:var(--muted);border-bottom:2px solid transparent;font-size:.88rem;flex:1;padding:12px 0;border:none;font-weight:600;';
     document.getElementById('groupNameWrap').style.display = 'none';
   }
 }

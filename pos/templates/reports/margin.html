@@ -3,19 +3,10 @@
 {% block page_title %}ລາຍງານຕົ້ນທຶນ vs ລາຄາຂາຍ{% endblock %}
 
 {% block content %}
-<style>
-.toolbar-btn{
-  border-radius:10px;font-weight:600;font-size:.82rem;
-  padding:6px 14px;display:inline-flex;align-items:center;gap:5px;
-  transition:all .18s;border:none;white-space:nowrap;
-}
-.toolbar-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.18);}
-</style>
-
 <!-- Toolbar -->
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
-  <form class="d-flex gap-2 flex-wrap" method="GET">
-    <div class="input-group shadow-sm" style="max-width:260px;">
+  <form class="d-flex gap-2 flex-wrap flex-grow-1" method="GET">
+    <div class="input-group" style="width:260px;">
       <span class="input-group-text bg-body border-end-0 text-muted"><i class="bi bi-search"></i></span>
       <input type="text" name="q" class="form-control border-start-0 ps-0"
              placeholder="ຊື່ສິນຄ້າ..." value="{{ q }}" autocomplete="off"/>
@@ -25,7 +16,7 @@
       </a>
       {% endif %}
     </div>
-    <select name="cat" class="form-select form-select-sm rounded-pill shadow-sm"
+    <select name="cat" class="form-select form-select-sm"
             style="width:auto;" onchange="this.form.submit()">
       <option value="">ທຸກໝວດ</option>
       {% for c in categories %}
@@ -34,8 +25,7 @@
     </select>
   </form>
   <a href="{{ url_for('reports.margin_report') }}?export=1&q={{ q }}&cat={{ cat_id }}"
-     class="toolbar-btn text-white ms-auto"
-     style="background:linear-gradient(135deg,#10b981,#059669);">
+     class="toolbar-btn ms-auto is-main">
     <i class="bi bi-file-earmark-excel-fill"></i>Export Excel
   </a>
 </div>
@@ -48,20 +38,20 @@
 {% set low_margin  = has_margin | sort(attribute='margin_pct') | first %}
 <div class="row g-3 mb-3">
   <div class="col-sm-4">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
+    <div class="card py-3 text-center">
       <div class="fw-bold text-success" style="font-size:1.8rem;">{{ "{:.1f}".format(avg_margin) }}%</div>
       <div class="small text-muted">Margin ສະເລ່ຍ</div>
     </div>
   </div>
   <div class="col-sm-4">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
+    <div class="card py-3 text-center">
       <div class="fw-bold text-primary small mb-1">{{ high_margin.product.name }}</div>
       <div class="fw-bold text-success" style="font-size:1.2rem;">{{ "{:.1f}".format(high_margin.margin_pct) }}%</div>
       <div class="small text-muted"><i class="bi bi-arrow-up-circle-fill text-success me-1"></i>Margin ສູງສຸດ</div>
     </div>
   </div>
   <div class="col-sm-4">
-    <div class="card border-0 shadow-sm py-3 text-center" style="border-radius:14px;">
+    <div class="card py-3 text-center">
       <div class="fw-bold text-primary small mb-1">{{ low_margin.product.name }}</div>
       <div class="fw-bold text-danger" style="font-size:1.2rem;">{{ "{:.1f}".format(low_margin.margin_pct) }}%</div>
       <div class="small text-muted"><i class="bi bi-arrow-down-circle-fill text-danger me-1"></i>Margin ຕ່ຳສຸດ</div>
@@ -70,16 +60,15 @@
 </div>
 {% endif %}
 
-<div class="card border-0" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3"
-       style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
-    <span class="text-white fw-bold"><i class="bi bi-graph-up-arrow me-2"></i>ຕາຕະລາງ Margin</span>
-    <span class="badge bg-white text-primary fw-semibold">{{ rows|length }} ລາຍການ</span>
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+    <span class="fw-bold"><i class="bi bi-graph-up-arrow me-2"></i>ຕາຕະລາງ Margin</span>
+    <span class="badge tone-mute">{{ rows|length }} ລາຍການ</span>
   </div>
   <div class="table-responsive">
     <table class="table align-middle mb-0 table-hover">
-      <thead style="background:var(--bs-tertiary-bg);">
-        <tr class="small text-muted">
+      <thead>
+        <tr>
           <th class="ps-3">ສິນຄ້າ</th>
           <th class="text-end col-hide-mobile">ຕົ້ນທຶນ</th>
           <th class="text-end col-hide-mobile">ລາຄາຂາຍ</th>
@@ -113,11 +102,11 @@
           <td class="text-center">
             {% if r.margin_pct is not none %}
               {% set pct = r.margin_pct %}
-              {% if pct >= 20 %}{% set bar = '#22c55e' %}{% set txt = '#15803d' %}
-              {% elif pct >= 5 %}{% set bar = '#f59e0b' %}{% set txt = '#92400e' %}
-              {% else %}{% set bar = '#ef4444' %}{% set txt = '#991b1b' %}{% endif %}
+              {% if pct >= 20 %}{% set bar = 'var(--chart-1)' %}{% set txt = 'var(--ok)' %}
+              {% elif pct >= 5 %}{% set bar = 'var(--chart-3)' %}{% set txt = 'var(--warn)' %}
+              {% else %}{% set bar = 'var(--bad-fill)' %}{% set txt = 'var(--bad)' %}{% endif %}
               <div class="d-flex align-items-center gap-2">
-                <div class="flex-grow-1 rounded-pill overflow-hidden" style="height:8px;background:var(--bs-tertiary-bg);">
+                <div class="flex-grow-1 overflow-hidden" style="height:8px;background:var(--bs-tertiary-bg);">
                   <div style="width:{{ [pct,100]|min }}%;height:100%;background:{{ bar }};border-radius:999px;"></div>
                 </div>
                 <span class="small fw-bold" style="min-width:44px;color:{{ txt }};">{{ "{:.1f}".format(pct) }}%</span>
@@ -141,9 +130,9 @@
   <div class="card-footer py-2 px-3">
     <small class="text-muted d-flex gap-3 flex-wrap">
       <span>ທັງໝົດ <strong>{{ rows|length }}</strong> ລາຍການ</span>
-      <span><i class="bi bi-circle-fill me-1" style="color:#22c55e;font-size:.5rem;"></i>≥20% ດີ</span>
-      <span><i class="bi bi-circle-fill me-1" style="color:#f59e0b;font-size:.5rem;"></i>5–20% ປານກາງ</span>
-      <span><i class="bi bi-circle-fill me-1" style="color:#ef4444;font-size:.5rem;"></i>&lt;5% ຕ່ຳ</span>
+      <span><i class="bi bi-circle-fill me-1" style="color:var(--ok);font-size:.5rem;"></i>≥20% ດີ</span>
+      <span><i class="bi bi-circle-fill me-1" style="color:var(--warn);font-size:.5rem;"></i>5–20% ປານກາງ</span>
+      <span><i class="bi bi-circle-fill me-1" style="color:var(--bad);font-size:.5rem;"></i>&lt;5% ຕ່ຳ</span>
     </small>
   </div>
 </div>

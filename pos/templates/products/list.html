@@ -3,79 +3,39 @@
 {% block page_title %}ສິນຄ້າ / Stock{% endblock %}
 
 {% block content %}
-<style>
-.action-btn {
-  width: 32px; height: 32px; border-radius: 8px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: .85rem; border: none; transition: all .18s;
-}
-.action-btn:hover { transform: scale(1.12); }
-.btn-edit  { background: #e0f2fe; color: #0369a1; }
-.btn-edit:hover  { background: #0369a1; color: #fff; }
-.btn-del   { background: #fee2e2; color: #dc2626; }
-.btn-del:hover   { background: #dc2626; color: #fff; }
-.btn-clone { background: #ecfdf5; color: #059669; }
-.btn-clone:hover { background: #059669; color: #fff; }
-
-.stock-badge {
-  display: inline-block; min-width: 56px; text-align: center;
-  padding: 2px 10px; border-radius: 20px; font-weight: 600; font-size: .8rem;
-}
-.stock-ok   { background:#d1fae5; color:#065f46; }
-.stock-low  { background:#fef3c7; color:#92400e; }
-.stock-out  { background:#fee2e2; color:#991b1b; }
-
-.toolbar-btn {
-  border-radius: 10px; font-weight: 600; font-size: .82rem;
-  padding: 6px 14px; display: inline-flex; align-items: center; gap: 5px;
-  transition: all .18s; border: none; white-space: nowrap;
-}
-.toolbar-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
-
-.pill-filter {
-  border-radius: 20px; font-size: .78rem; font-weight: 600;
-  padding: 4px 14px; border-width: 1.5px; transition: all .18s;
-}
-.pill-filter:hover { transform: translateY(-1px); }
-</style>
-
 <!-- ─── Sticky toolbar ─── -->
 <div class="sticky-toolbar mb-3">
 
   <!-- Action buttons row -->
   <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
     <a href="{{ url_for('products.add_product') }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+       class="toolbar-btn is-main">
       <i class="bi bi-plus-circle-fill"></i>ເພີ່ມສິນຄ້າ
     </a>
     <a href="{{ url_for('products.list_categories') }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+       class="toolbar-btn">
       <i class="bi bi-tags-fill"></i>ໝວດໝູ່
     </a>
     <a href="{{ url_for('import_data.import_products') }}"
-       class="toolbar-btn text-white"
-       style="background:linear-gradient(135deg,#10b981,#34d399);">
+       class="toolbar-btn">
       <i class="bi bi-file-earmark-arrow-up-fill"></i>ນໍາເຂົ້າ Excel
     </a>
     <a href="{{ url_for('products.export_excel') }}"
-       class="toolbar-btn"
-       style="background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#78350f;">
+       class="toolbar-btn">
       <i class="bi bi-download"></i>Export Excel
     </a>
 
     <!-- Bulk bar -->
     <div id="bulkBar" class="d-none ms-auto d-flex gap-2 align-items-center">
-      <span class="badge rounded-pill bg-primary px-3" id="selectedCount">0 ລາຍການ</span>
-      <select id="bulkCatSelect" class="form-select form-select-sm rounded-pill" style="width:auto;">
+      <span class="badge bg-primary px-3" id="selectedCount">0 ລາຍການ</span>
+      <select id="bulkCatSelect" class="form-select form-select-sm" style="width:auto;">
         <option value="">ປ່ຽນໝວດ...</option>
         {% for c in categories %}
         <option value="{{ c.id }}">{{ c.name }}</option>
         {% endfor %}
       </select>
-      <button class="toolbar-btn text-white" style="background:#6366f1;" onclick="bulkCategory()">ຕັ້ງ</button>
-      <button class="toolbar-btn text-white" style="background:#ef4444;" onclick="bulkDelete()">
+      <button class="toolbar-btn" onclick="bulkCategory()">ຕັ້ງ</button>
+      <button class="toolbar-btn is-bad" onclick="bulkDelete()">
         <i class="bi bi-trash-fill"></i>ລຶບ
       </button>
     </div>
@@ -83,7 +43,7 @@
 
   <!-- Search + filter row -->
   <div class="d-flex gap-2 flex-wrap align-items-center">
-    <div class="input-group shadow-sm" style="min-width:260px;max-width:380px;">
+    <div class="input-group" style="min-width:260px;max-width:380px;">
       <span class="input-group-text bg-body border-end-0 text-muted">
         <i class="bi bi-search"></i>
       </span>
@@ -98,7 +58,7 @@
       {% endif %}
     </div>
 
-    <select id="catFilter" class="form-select form-select-sm rounded-pill shadow-sm" style="width:auto;">
+    <select id="catFilter" class="form-select form-select-sm" style="width:auto;">
       <option value="">ທຸກໝວດ</option>
       {% for c in categories %}
       <option value="{{ c.id }}" {{ 'selected' if cat_id == c.id|string }}>{{ c.name }}</option>
@@ -108,17 +68,15 @@
     <!-- Stock filter pills -->
     <div class="d-flex gap-1">
       <a href="{{ url_for('products.list_products', q=q, cat=cat_id, stock='') }}"
-         class="btn pill-filter {{ 'btn-secondary text-white' if not stock_filter else 'btn-outline-secondary' }}">
+         class="pill-filter {{ 'is-on' if not stock_filter }}">
         ທຸກລາຍການ
       </a>
       <a href="{{ url_for('products.list_products', q=q, cat=cat_id, stock='low') }}"
-         class="btn pill-filter {{ '' if stock_filter != 'low' else 'text-white' }}"
-         style="{{ 'background:#f59e0b;border-color:#f59e0b;' if stock_filter == 'low' else 'border-color:#f59e0b;color:#b45309;' }}">
+         class="pill-filter {{ 'is-on' if stock_filter == 'low' }}">
         <i class="bi bi-exclamation-triangle-fill me-1"></i>ໃກ້ໝົດ
       </a>
       <a href="{{ url_for('products.list_products', q=q, cat=cat_id, stock='out') }}"
-         class="btn pill-filter {{ '' if stock_filter != 'out' else 'text-white' }}"
-         style="{{ 'background:#ef4444;border-color:#ef4444;' if stock_filter == 'out' else 'border-color:#ef4444;color:#dc2626;' }}">
+         class="pill-filter {{ 'is-on' if stock_filter == 'out' }}">
         <i class="bi bi-slash-circle-fill me-1"></i>ໝົດແລ້ວ
       </a>
     </div>
@@ -126,23 +84,22 @@
 </div>
 
 <!-- ─── Product table ─── -->
-<div class="card border-0" style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
-  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3"
-       style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
-    <span class="text-white fw-bold">
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+    <span class="fw-bold">
       <i class="bi bi-box-seam me-2"></i>ລາຍການສິນຄ້າ
     </span>
-    <span class="badge bg-white text-primary fw-semibold">{{ pagination.total }} ລາຍການ</span>
+    <span class="badge tone-mute">{{ pagination.total }} ລາຍການ</span>
   </div>
 
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0" id="productTable">
-      <thead style="background:var(--bs-tertiary-bg);">
-        <tr class="small text-muted">
+      <thead>
+        <tr>
           <th style="width:36px;" class="ps-3">
             <input type="checkbox" class="form-check-input" id="checkAll" onchange="toggleAll(this)"/>
           </th>
-          <th>ລະຫັດ</th>
+          <th class="col-hide-mobile">ລະຫັດ</th>
           <th>ຊື່ສິນຄ້າ</th>
           <th class="col-hide-mobile">ໝວດ</th>
           <th class="col-hide-mobile">ໜ່ວຍ</th>
@@ -161,11 +118,10 @@
             <input type="checkbox" class="form-check-input row-check" value="{{ p.id }}"
                    onchange="updateBulkBar()"/>
           </td>
-          <td><code class="small">{{ p.code }}</code></td>
+          <td class="col-hide-mobile"><code class="small">{{ p.code }}</code></td>
           <td class="fw-semibold">{{ p.name }}</td>
           <td class="col-hide-mobile">
-            <span class="badge rounded-pill"
-                  style="background:rgba(99,102,241,.15);color:#4f46e5;font-weight:600;">
+            <span class="badge tone-main">
               {{ p.category.name if p.category else '-' }}
             </span>
           </td>
@@ -217,8 +173,7 @@
   </div>
 
   <!-- Pagination footer -->
-  <div class="card-footer d-flex align-items-center justify-content-between py-2 px-3"
-       style="background:var(--bs-tertiary-bg);border-top:1px solid var(--bs-border-color);">
+  <div class="card-footer d-flex align-items-center justify-content-between py-2 px-3" style="background:var(--bs-tertiary-bg);border-top:1px solid var(--bs-border-color);">
     <small class="text-muted">
       ໜ້າ <strong>{{ pagination.page }}</strong> / {{ pagination.pages }}
       &nbsp;·&nbsp; ທັງໝົດ <strong>{{ pagination.total }}</strong> ລາຍການ

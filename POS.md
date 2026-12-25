@@ -63,7 +63,8 @@ pos/
 │   ├── dm/
 │   └── settings/
 └── static/
-    ├── css/style.css
+    ├── css/style.css        # ສີທັງລະບົບຢູ່ຕົ້ນໄຟລ໌ (ໂໝດສະຫວ່າງ + ມືດ)
+    ├── js/charts.js         # ກຣາຟແທ່ງ (dashboard, ລາຍງານລາຍປີ)
     └── uploads/
         ├── products/       # ຮູບສິນຄ້າ
         ├── chat/           # ໄຟລ໌ chat ກຸ່ມ
