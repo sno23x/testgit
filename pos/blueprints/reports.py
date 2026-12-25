@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from flask import Blueprint, render_template, request, send_file, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import extract, func
@@ -6,6 +6,10 @@ from models import db, Sale, SaleItem, Product, Customer, Category, Setting
 import io, openpyxl
 
 reports_bp = Blueprint("reports", __name__)
+
+# created_at ເກັບເປັນ UTC, ລາຍງານນັບວັນ ແລະ ສະແດງເວລາເປັນເວລາລາວ (UTC+7)
+LAO = timedelta(hours=7)
+sold_at = func.datetime(Sale.created_at, "+7 hours")
 
 
 def _aggregate_overdue_by_customer():
@@ -75,7 +79,7 @@ def index():
             sel_dt = date.fromisoformat(sel_date)
         except Exception:
             sel_dt = today
-        q = Sale.query.filter(db.func.date(Sale.created_at) == sel_dt)
+        q = Sale.query.filter(func.date(sold_at) == sel_dt)
         if not show_voided:
             q = q.filter(Sale.voided == False)
         sales = q.order_by(Sale.created_at.desc()).all()
@@ -100,8 +104,8 @@ def index():
         except Exception:
             y, m = today.year, today.month
         q = Sale.query.filter(
-            extract("year", Sale.created_at) == y,
-            extract("month", Sale.created_at) == m,
+            extract("year", sold_at) == y,
+            extract("month", sold_at) == m,
         )
         if not show_voided:
             q = q.filter(Sale.voided == False)
@@ -113,7 +117,7 @@ def index():
 
     else:  # yearly
         sel_year = int(request.args.get("year", today.year))
-        q = Sale.query.filter(extract("year", Sale.created_at) == sel_year)
+        q = Sale.query.filter(extract("year", sold_at) == sel_year)
         if not show_voided:
             q = q.filter(Sale.voided == False)
         sales = q.order_by(Sale.created_at.desc()).all()
@@ -121,10 +125,10 @@ def index():
         label = f"ລາຍປີ – {sel_year}"
 
         monthly_data = db.session.query(
-            extract("month", Sale.created_at).label("m"),
+            extract("month", sold_at).label("m"),
             func.sum(Sale.total).label("t")
         ).filter(
-            extract("year", Sale.created_at) == sel_year,
+            extract("year", sold_at) == sel_year,
             Sale.voided == False
         ).group_by("m").order_by("m").all()
         chart_labels = [f"ເດືອນ {int(r[0])}" for r in monthly_data]
@@ -157,6 +161,7 @@ def index():
     total_profit = sum(profit_map.values())
 
     context["top_products"] = top_products
+    context["lao"] = LAO
     context["profit_map"] = profit_map
     context["total_profit"] = total_profit
     return render_template("reports/index.html", **context)
@@ -173,19 +178,19 @@ def export_excel():
 
     if view == "daily":
         sel_date = date.fromisoformat(request.args.get("date", today.isoformat()))
-        sales = Sale.query.filter(db.func.date(Sale.created_at) == sel_date).all()
+        sales = Sale.query.filter(func.date(sold_at) == sel_date).all()
         filename = f"report_daily_{sel_date}.xlsx"
     elif view == "monthly":
         sel_month = request.args.get("month", today.strftime("%Y-%m"))
         y, m = map(int, sel_month.split("-"))
         sales = Sale.query.filter(
-            extract("year", Sale.created_at) == y,
-            extract("month", Sale.created_at) == m,
+            extract("year", sold_at) == y,
+            extract("month", sold_at) == m,
         ).all()
         filename = f"report_monthly_{sel_month}.xlsx"
     else:
         sel_year = int(request.args.get("year", today.year))
-        sales = Sale.query.filter(extract("year", Sale.created_at) == sel_year).all()
+        sales = Sale.query.filter(extract("year", sold_at) == sel_year).all()
         filename = f"report_yearly_{sel_year}.xlsx"
 
     wb = openpyxl.Workbook()
@@ -195,7 +200,7 @@ def export_excel():
     for s in sales:
         ws.append([
             s.sale_no,
-            s.created_at.strftime("%d/%m/%Y %H:%M"),
+            (s.created_at + LAO).strftime("%d/%m/%Y %H:%M"),
             s.customer.name if s.customer else "-",
             "ເງິນສົດ" if s.payment_type == "cash" else ("ໂອນເງິນ" if s.payment_type == "transfer" else "ຄ້າງຊຳລະ"),
             s.discount,
@@ -221,7 +226,7 @@ def daily_summary_json():
         sel_dt = date.today()
 
     sales = Sale.query.filter(
-        db.func.date(Sale.created_at) == sel_dt, Sale.voided == False
+        func.date(sold_at) == sel_dt, Sale.voided == False
     ).all()
     cash_total     = sum(s.total for s in sales if s.payment_type == "cash")
     transfer_total = sum(s.total for s in sales if s.payment_type == "transfer")

@@ -108,7 +108,7 @@
                    class="{{ 'text-decoration-line-through text-muted' if s.voided else 'fw-semibold' }}">{{ s.sale_no }}</a>
                 {% if s.voided %}<span class="badge ms-1 tone-bad">ຍົກເລີກ</span>{% endif %}
               </td>
-              <td class="small text-muted col-hide-mobile">{{ s.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td class="small text-muted col-hide-mobile">{{ (s.created_at + lao).strftime('%d/%m/%Y %H:%M') }}</td>
               <td class="small col-hide-mobile">{{ s.customer.name if s.customer else '—' }}</td>
               <td>
                 {% if s.payment_type == 'cash' %}

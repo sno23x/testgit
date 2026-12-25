@@ -589,7 +589,7 @@ function imgUrl(p) {
   return p.image ? `/static/uploads/products/${p.image}` : '';
 }
 
-const PIC = `{% include 'icons/delivery-package.svg' %}`;
+const PIC = `{% include 'icons/cardboard-box.svg' %}`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmtQty = q => Number(q).toLocaleString('en', { maximumFractionDigits: 2 });
 

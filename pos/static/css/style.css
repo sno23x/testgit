@@ -465,8 +465,8 @@ textarea.form-control { min-height: 84px; }
 .product-tile:active { background: var(--primary-soft); }
 .product-tile.product-in-cart { border-color: var(--primary); }
 .kb-focus { outline: 3px solid var(--primary); outline-offset: 1px; }
-.p-pic { height: 72px; border-radius: 7px; background: var(--surface-2); color: var(--muted); display: grid; place-items: center; font-size: 1.6rem; overflow: hidden; margin-bottom: .5rem; flex-shrink: 0; --icon-accent: var(--line); }
-.p-pic img { width: 100%; height: 100%; object-fit: cover; }
+.p-pic { height: 72px; border-radius: 7px; background: var(--surface-2); color: var(--muted); display: grid; grid-template: 100% / 100%; place-items: center; font-size: 1.6rem; overflow: hidden; margin-bottom: .5rem; flex-shrink: 0; --icon-accent: var(--line); }
+.p-pic img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .p-name { font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .p-price { font-size: 1.1rem; font-weight: 700; margin-top: auto; padding-top: .15rem; font-variant-numeric: tabular-nums; }
 .p-price small { font-size: .85rem; font-weight: 400; color: var(--muted); }
