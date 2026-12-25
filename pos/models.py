@@ -81,6 +81,7 @@ class Customer(db.Model):
     address = db.Column(db.Text, default="")
     map_url = db.Column(db.String(500), default="")
     total_debt = db.Column(db.Float, default=0)
+    total_debt_thb = db.Column(db.Float, default=0)
     sales = db.relationship("Sale", backref="customer", lazy=True)
 
 
@@ -168,6 +169,7 @@ class DebtPayment(db.Model):
     sale_id = db.Column(db.Integer, db.ForeignKey("sales.id"), nullable=False)
     customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"), nullable=False)
     amount = db.Column(db.Float, nullable=False)
+    currency = db.Column(db.String(5), default="LAK")
     note = db.Column(db.Text, default="")
     paid_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     customer = db.relationship("Customer")

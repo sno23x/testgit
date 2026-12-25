@@ -1073,6 +1073,7 @@ function doSubmit(type, paidAmount) {
     customer_id: customerId || null,
     discount: 0,
     currency: currency,
+    rate: rateVal,
     note: document.getElementById('noteInput').value,
     paid_amount: paidAmount ?? null,
   };
