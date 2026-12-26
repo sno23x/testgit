@@ -152,7 +152,7 @@ pos/
 | Column | Type | ໝາຍເຫດ |
 |--------|------|---------|
 | id | Integer PK | |
-| sale_no | String(30) | unique, auto-gen |
+| sale_no | String(30) | unique, `S` + ວວດດປປປປ + ລຳດັບ 4 ໂຕ (ບິນກ່ອນ 26/12/2026 ເປັນ ປປປປດດວວ) |
 | customer_id | FK → customers | nullable |
 | employee_id | FK → employees | |
 | subtotal / discount / total | Float | |

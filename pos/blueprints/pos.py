@@ -122,7 +122,8 @@ def notify_n8n(sale):
 
 
 def next_sale_no():
-    today = date.today().strftime("%Y%m%d")
+    """ເລກບິນ: S + ວັນເດືອນປີ + ລຳດັບຂອງມື້ນັ້ນ, ເຊັ່ນ S261220260001"""
+    today = date.today().strftime("%d%m%Y")
     last = Sale.query.filter(Sale.sale_no.like(f"S{today}%")).order_by(Sale.id.desc()).first()
     seq = (int(last.sale_no[-4:]) + 1) if last else 1
     return f"S{today}{seq:04d}"
