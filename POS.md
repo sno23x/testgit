@@ -26,6 +26,7 @@ pos/
 ├── app.py                  # App factory + ລົງທະບຽນ blueprints + migration runner
 ├── config.py               # Config class (SECRET_KEY, DATABASE_URL)
 ├── models.py               # SQLAlchemy models ທັງໝົດ
+├── stock.py                # ຕົ້ນທຶນ FIFO: ຮັບເຂົ້າ, ຂາຍ, ຍົກເລີກບິນ
 ├── seed.py                 # ຂໍ້ມູນຕົວຢ່າງ (seed)
 ├── blueprints/
 │   ├── auth.py             # Login / Logout
@@ -260,6 +261,9 @@ net_salary     = max(0, net_salary)
 
 ---
 
+### StockLot
+ງວດສິນຄ້າທີ່ຍັງເຫຼືອ: product_id, qty_left, cost_price. ທຸກການປ່ຽນ stock ຕ້ອງຜ່ານ `stock.py` (`receive`, `sell`, `unsell`, `sync_lots`)
+
 ### Quotation / QuotationItem
 ໃບສະເໜີລາຄາ — ສາມາດ convert ເປັນ Sale ໄດ້.
 
@@ -356,6 +360,7 @@ net_salary     = max(0, net_salary)
 ### ລາຍງານ
 - ຊ່ວງວັນທີ filter
 - ສະຫຼຸບ: ລາຍຮັບ, ກຳໄລ (ລາຄາທຶນ), ລາຍຈ່າຍ
+- ກຳໄລຂອງບິນ = ຍອດບິນ − `SaleItem.cost_total`. ຕົ້ນທຶນຄິດແບບເຂົ້າກ່ອນ ອອກກ່ອນ (FIFO) ແລະ ບັນທຶກໄວ້ຕອນຂາຍ
 - Export Excel (.xlsx)
 
 ---

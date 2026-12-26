@@ -160,6 +160,8 @@ class SaleItem(db.Model):
     unit_price = db.Column(db.Float, nullable=False)
     item_discount = db.Column(db.Float, default=0)   # ສ່ວນຫຼຸດລາຍການ (%)
     subtotal = db.Column(db.Float, nullable=False)
+    cost_total = db.Column(db.Float, nullable=True)  # ຕົ້ນທຶນແທ້ໃນມື້ທີ່ຂາຍ (FIFO, ເບິ່ງ stock.py)
+    cost_lots = db.Column(db.Text, nullable=True)    # JSON [[lot_id, ຈຳນວນ, ຕົ້ນທຶນ], ...]
     product = db.relationship("Product")
 
 
@@ -224,6 +226,16 @@ class StockIn(db.Model):
     created_by = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)
     product = db.relationship("Product", backref="stock_ins")
     creator = db.relationship("Employee", foreign_keys=[created_by])
+
+
+class StockLot(db.Model):
+    """ງວດສິນຄ້າທີ່ຍັງເຫຼືອ ພ້ອມຕົ້ນທຶນຂອງງວດນັ້ນ (id ນ້ອຍ = ເຂົ້າກ່ອນ)"""
+    __tablename__ = "stock_lots"
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False, index=True)
+    qty_left = db.Column(db.Float, nullable=False)
+    cost_price = db.Column(db.Float, default=0)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class Quotation(db.Model):

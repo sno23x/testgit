@@ -147,17 +147,13 @@ def index():
      .filter(Sale.voided == False)\
      .group_by(Product.id).order_by(func.sum(SaleItem.subtotal).desc()).limit(10).all()
 
-    # Profit per sale: (unit_price - cost_price) * qty using current cost_price
-    active_sale_ids = [s.id for s in sales if not s.voided]
+    # ກຳໄລຂອງບິນ = ຍອດບິນ - ຕົ້ນທຶນທີ່ບັນທຶກໄວ້ໃນມື້ຂາຍ (FIFO)
+    active_sales = {s.id: s for s in sales if not s.voided}
     profit_map = {}
-    if active_sale_ids:
-        profit_rows = db.session.query(
-            SaleItem.sale_id,
-            func.sum((SaleItem.unit_price - func.coalesce(Product.cost_price, 0)) * SaleItem.qty).label("profit")
-        ).join(Product, Product.id == SaleItem.product_id)\
-         .filter(SaleItem.sale_id.in_(active_sale_ids))\
-         .group_by(SaleItem.sale_id).all()
-        profit_map = {r[0]: float(r[1] or 0) for r in profit_rows}
+    if active_sales:
+        costs = db.session.query(SaleItem.sale_id, func.sum(SaleItem.cost_total))\
+            .filter(SaleItem.sale_id.in_(active_sales)).group_by(SaleItem.sale_id)
+        profit_map = {sid: active_sales[sid].total - (cost or 0) for sid, cost in costs}
     total_profit = sum(profit_map.values())
 
     context["top_products"] = top_products
@@ -269,9 +265,9 @@ def margin_report():
     # Average sale price per product from actual sales (non-voided)
     avg_prices = db.session.query(
         SaleItem.product_id,
-        func.avg(SaleItem.unit_price).label("avg_price"),
         func.sum(SaleItem.qty).label("total_qty"),
         func.sum(SaleItem.subtotal).label("total_revenue"),
+        func.sum(SaleItem.cost_total).label("total_cost"),
     ).join(Sale, Sale.id == SaleItem.sale_id)\
      .filter(Sale.voided == False)\
      .group_by(SaleItem.product_id).all()
@@ -289,10 +285,11 @@ def margin_report():
     rows = []
     for p in products:
         rec = avg_map.get(p.id)
-        avg_sale = rec.avg_price if rec else None
         total_rev = rec.total_revenue if rec else 0
         total_qty = rec.total_qty if rec else 0
-        cost = p.cost_price or 0
+        # ຂາຍແລ້ວ: ຕົ້ນທຶນສະເລ່ຍຂອງທີ່ຂາຍອອກແທ້, ຍັງບໍ່ຂາຍ: ຕົ້ນທຶນປັດຈຸບັນ
+        avg_sale = total_rev / total_qty if total_qty else None
+        cost = (rec.total_cost or 0) / total_qty if total_qty else (p.cost_price or 0)
         if avg_sale and avg_sale > 0:
             margin_pct = (avg_sale - cost) / avg_sale * 100
             margin_lak = avg_sale - cost

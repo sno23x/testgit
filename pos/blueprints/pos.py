@@ -8,6 +8,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import func
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
 from blueprints.payroll import advance_left
+from stock import sell, unsell
 
 pos_bp = Blueprint("pos", __name__)
 
@@ -334,8 +335,7 @@ def create_sale():
         si = SaleItem(sale_id=sale.id, product_id=product.id,
                       qty=qty, unit_price=price, subtotal=sub)
         db.session.add(si)
-        deduct = qty * 20 if product.unit == "ໂຕນ" else qty
-        product.stock_qty = max(0, product.stock_qty - deduct)
+        sell(si, product)
 
     if payment_type == "debt" and customer_id:
         cust = Customer.query.get(customer_id)
@@ -393,8 +393,7 @@ def void_sale(sale_id):
 
     for item in sale.items:
         if item.product:
-            restore = item.qty * 20 if item.product.unit == "ໂຕນ" else item.qty
-            item.product.stock_qty += restore
+            unsell(item)
 
     if sale.payment_type == "debt" and sale.customer_id:
         rate = _get_rate()

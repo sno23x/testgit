@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from models import db, Quotation, QuotationItem, Product, Customer, Sale, SaleItem, Setting
+from stock import sell, unsell
 from sqlalchemy import func
 
 quotations_bp = Blueprint("quotations", __name__)
@@ -146,14 +147,11 @@ def convert_to_sale(qid):
     db.session.flush()
 
     for qi in qt.items:
-        if qi.product_id:
-            p = Product.query.get(qi.product_id)
-            deduct = qi.qty * 20 if (p and p.unit == "ໂຕນ") else qi.qty
-            if p:
-                p.stock_qty = max(0, p.stock_qty - deduct)
         si = SaleItem(sale_id=sale.id, product_id=qi.product_id,
                       qty=qi.qty, unit_price=qi.unit_price, subtotal=qi.subtotal)
         db.session.add(si)
+        if qi.product:
+            sell(si, qi.product)
 
     qt.status = "accepted"
     qt.sale_id = sale.id
@@ -177,8 +175,7 @@ def cancel_quotation(qid):
         if sale and not sale.voided:
             for item in sale.items:
                 if item.product:
-                    restore = item.qty * 20 if item.product.unit == "ໂຕນ" else item.qty
-                    item.product.stock_qty += restore
+                    unsell(item)
             sale.voided = True
             sale.voided_at = datetime.now(timezone.utc)
             sale.voided_by = current_user.id

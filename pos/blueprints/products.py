@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required
 from werkzeug.utils import secure_filename
 from models import db, Product, Category, Setting, round_price
+from stock import sync_lots, change_cost
 
 ALLOWED_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
@@ -132,6 +133,8 @@ def edit_product(pid):
         p.code = request.form.get("code", p.code).strip()
         p.name = new_name
         p.unit = request.form.get("unit", p.unit).strip()
+        sync_lots(p)
+        old_cost, old_stock = p.cost_price, p.stock_qty
         p.cost_price = _compute_cost_price(
             request.form.get("cost_price_thb"), request.form.get("cost_price")
         )
@@ -144,6 +147,9 @@ def edit_product(pid):
         p.sell_price = sell_price
         new_img = _save_image(request.files.get("image"), p.image or "")
         p.image = new_img
+        if p.stock_qty <= old_stock:
+            change_cost(p, old_cost)
+        sync_lots(p)
         db.session.commit()
         flash("ແກ້ໄຂສໍາເລັດ", "success")
         back_q = request.form.get("back_q", "")

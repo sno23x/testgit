@@ -285,6 +285,13 @@ def run_migrations(app):
             "ALTER TABLE expenses ADD COLUMN employee_id INTEGER",
             "ALTER TABLE customers ADD COLUMN total_debt_thb REAL DEFAULT 0",
             "ALTER TABLE debt_payments ADD COLUMN currency VARCHAR(5) DEFAULT 'LAK'",
+            "ALTER TABLE sale_items ADD COLUMN cost_total FLOAT",
+            "ALTER TABLE sale_items ADD COLUMN cost_lots TEXT",
+            # ບິນເກົ່າກ່ອນມີ FIFO: ຈື່ຕົ້ນທຶນປັດຈຸບັນໄວ້ເທື່ອດຽວ
+            """UPDATE sale_items
+               SET cost_total = qty * COALESCE(
+                   (SELECT cost_price FROM products WHERE products.id = sale_items.product_id), 0)
+               WHERE cost_total IS NULL""",
             # Sync sales.paid_amount with DebtPayment records (idempotent)
             """UPDATE sales
                SET paid_amount = COALESCE(

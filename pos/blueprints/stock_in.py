@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from models import db, StockIn, Product, Category
+from stock import receive
 
 stock_in_bp = Blueprint("stock_in", __name__)
 
@@ -43,9 +44,7 @@ def add_stock_in():
                 created_by=current_user.id,
             )
             db.session.add(si)
-            product.stock_qty += qty
-            if cost > 0:
-                product.cost_price = cost
+            receive(product, qty, cost)
         db.session.commit()
         return jsonify({"ok": True})
     return render_template("stock_in/form.html", products=products, categories=categories)
