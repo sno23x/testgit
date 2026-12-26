@@ -163,6 +163,9 @@ hr { border-color: var(--line); opacity: 1; }
 .topbar .btn { min-height: 38px; }
 
 .sticky-toolbar { margin-bottom: 1rem; }
+.off-bar { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: .2rem .8rem; border: 0; border-radius: 99px; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: .9rem; }
+.off-bar[hidden] { display: none; }
+.off-bar.is-bad { background: var(--bad-soft); color: var(--bad); }
 
 /* ================================================================
    Cards

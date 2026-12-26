@@ -252,6 +252,7 @@
         <i class="bi bi-check-circle text-success" style="font-size:3rem;"></i>
         <h5 class="mt-2 fw-bold">ສໍາເລັດ!</h5>
         <p class="small text-muted mb-3" id="saleNoDisplay"></p>
+        <p class="small text-warning d-none" id="offlineNote">ບໍ່ມີເນັດ: ບັນທຶກບິນໄວ້ໃນເຄື່ອງແລ້ວ ແລະ ຈະສົ່ງຂຶ້ນເອງ</p>
         <div class="d-grid gap-2">
           <a id="receiptLink" href="#" target="_blank" class="btn btn-outline-primary">
             <i class="bi bi-printer me-1"></i>ພິມໃບບິນ
@@ -292,7 +293,7 @@ document.getElementById('transferModal').addEventListener('hidden.bs.modal', fun
   if (!_transferConfirmed) {
     // Customer cancelled / changed to cash — restore cart on mirror screen
     const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
-    socket.emit('cart_update', {
+    mirror('cart_update', {
       items: cart.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, unit_price: i.unit_price })),
       total,
     });
@@ -303,6 +304,9 @@ const paymentModal  = new bootstrap.Modal(document.getElementById('paymentModal'
 
 // ─── Socket.IO ───
 const socket = io({ transports: ['polling'] });
+// ໜ້າຈໍລູກຄ້າ: ບໍ່ເກັບຂໍ້ຄວາມຄ້າງໄວ້ຕອນເນັດຂາດ, ພໍຕໍ່ໄດ້ຈຶ່ງສົ່ງກະຕ່າປັດຈຸບັນ
+function mirror(event, data) { if (socket.connected) socket.emit(event, data); }
+socket.on('connect', () => { if (cart.length) renderCart(); });
 
 // ─── Payment modal ───
 let pmCurrency = 'LAK';
@@ -540,8 +544,8 @@ searchInput.addEventListener('input', function() {
 });
 
 function doSearch(q, autoAdd) {
-  fetch(`/pos/search?q=${encodeURIComponent(q)}`)
-    .then(r => r.json()).then(products => {
+  Offline.get(`/pos/search?q=${encodeURIComponent(q)}`)
+    .then(products => {
       if (autoAdd && products.length === 1) {
         addToCart(products[0]);
         searchInput.value = '';
@@ -566,7 +570,7 @@ function loadSuggestions(url, btn) {
   currentTab = btn;
   markTab(btn);
   searchInput.value = '';
-  fetch(url).then(r => r.json()).then(list => {
+  Offline.get(url).then(list => {
     // ຜູ້ໃຊ້ອາດພິມຄົ້ນຫາ ຫຼື ປ່ຽນໝວດແລ້ວ ກ່ອນຂໍ້ມູນມາຮອດ
     if (btn.classList.contains('active') && !searchInput.value.trim()) renderResults(list);
   });
@@ -648,7 +652,7 @@ function renderCart(silent = false) {
   if (!cart.length) {
     div.innerHTML = `<div class="bill-empty">{% include 'icons/shopping-cart.svg' %}<span>ແຕະສິນຄ້າ ຫຼື ສະແກນ Barcode<br/>ເພື່ອເພີ່ມໃສ່ໃບບິນ</span></div>`;
     recalc();
-    if (!silent) socket.emit('cart_update', { items: [], total: 0 });
+    if (!silent) mirror('cart_update', { items: [], total: 0 });
     _updateViewCartBar();
     return;
   }
@@ -668,7 +672,7 @@ function renderCart(silent = false) {
   }).join('');
   recalc();
   const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
-  socket.emit('cart_update', {
+  mirror('cart_update', {
     items: cart.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, unit_price: i.unit_price })),
     total: total,
   });
@@ -699,7 +703,7 @@ function clearBill() {
   clearCustomer();
   renderCart();
   if (lastProducts.length) renderResults(lastProducts);
-  socket.emit('cart_cleared', {});
+  mirror('cart_cleared', {});
 }
 
 function recalc() {
@@ -767,8 +771,8 @@ function customerLookup() {
   const q = document.getElementById('customerSearch').value.trim();
   if (!q) { hideCustomerSuggestions(); return; }
   custTimer = setTimeout(() => {
-    fetch(`/pos/customer-lookup?q=${encodeURIComponent(q)}`)
-      .then(r => r.json()).then(list => {
+    Offline.get(`/pos/customer-lookup?q=${encodeURIComponent(q)}`)
+      .then(list => {
         const box = document.getElementById('customerSuggestions');
         const addLink = `<div class="dropdown-item py-1 border-top mt-1">
           <a href="/customers/add" target="_blank" class="text-primary text-decoration-none d-flex align-items-center gap-1">
@@ -847,7 +851,7 @@ function submitSale(type) {
   if (type === 'transfer') {
     window._transferTotalLak = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
     const total = window._transferTotalLak;
-    socket.emit('transfer_show', {
+    mirror('transfer_show', {
       total, currency: 'LAK', qr: absUrl(SHOP_QR),
       bank_name: BANK_NAME, account_name: BANK_ACC_NAME, account_no: BANK_ACC_NO,
     });
@@ -856,7 +860,7 @@ function submitSale(type) {
     return;
   }
   if (type === 'debt') {
-    socket.emit('delivery_show', {});
+    mirror('delivery_show', {});
   }
   doSubmit(type);
 }
@@ -879,7 +883,7 @@ function setQrCurrency(cur) {
     thbSec.classList.remove('d-none');
     btnLak.classList.remove('active'); btnLak.className = 'btn btn-outline-secondary fw-bold';
     btnThb.classList.add('active');    btnThb.className = 'btn btn-primary fw-bold active';
-    socket.emit('transfer_show', {
+    mirror('transfer_show', {
       total: Math.ceil(total / rate), currency: 'THB', qr: absUrl(THB_QR),
       bank_name: THB_BANK_NAME, account_name: THB_BANK_ACC_NAME, account_no: THB_BANK_ACC_NO,
     });
@@ -890,7 +894,7 @@ function setQrCurrency(cur) {
     thbSec.classList.add('d-none');
     btnLak.className = 'btn btn-primary fw-bold active';
     btnThb.className = 'btn btn-outline-secondary fw-bold';
-    socket.emit('transfer_show', {
+    mirror('transfer_show', {
       total, currency: 'LAK', qr: absUrl(SHOP_QR),
       bank_name: BANK_NAME, account_name: BANK_ACC_NAME, account_no: BANK_ACC_NO,
     });
@@ -919,20 +923,22 @@ function doSubmit(type, paidAmount) {
     note: document.getElementById('noteInput').value,
     paid_amount: paidAmount ?? null,
   };
-  fetch('/pos/sale', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }).then(r => r.json()).then(data => {
+  const view = {
+    items: cart.map(i => ({ id: i.product_id, name: i.name, unit: i.unit, qty: i.qty, price: i.unit_price, subtotal: i.unit_price * i.qty })),
+    total, change: type === 'cash' && paidAmount != null ? Math.max(0, paidAmount - total) : 0,
+  };
+  Offline.sale(payload, view).then(data => {
     if (data.error) { alert(data.error); return; }
     const changeAmt = data.change_amount || 0;
     let saleMsg = 'ເລກບິນ: ' + data.sale_no;
     if (changeAmt > 0) saleMsg += `  |  ເງິນທອນ: ${Number(changeAmt).toLocaleString()} ກີບ`;
     document.getElementById('saleNoDisplay').textContent = saleMsg;
     const isTHBCur = document.querySelector('input[name="currency"]:checked')?.value === 'THB';
-    document.getElementById('receiptLink').href = `/pos/receipt/${data.sale_id}${isTHBCur ? '?currency=THB' : ''}`;
+    document.getElementById('receiptLink').href = data.offline ? `/pos/receipt/offline#${data.uid}`
+      : `/pos/receipt/${data.sale_id}${isTHBCur ? '?currency=THB' : ''}`;
+    document.getElementById('offlineNote').classList.toggle('d-none', !data.offline);
     if (type !== 'debt') {
-      socket.emit('cart_confirmed', {
+      mirror('cart_confirmed', {
         sale_no: data.sale_no, total: total,
         paid: paidAmount ?? total,
         change: changeAmt,

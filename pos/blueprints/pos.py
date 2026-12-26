@@ -1,11 +1,13 @@
 from datetime import datetime, timezone, date, timedelta
 
 _TZ_LAO = timezone(timedelta(hours=7))
+import re
 import threading
 import requests as _req
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
 from blueprints.payroll import advance_left
 from stock import sell, unsell
@@ -265,6 +267,57 @@ def suggestions():
     return jsonify([p.to_dict() for p in rows])
 
 
+# ──────────────── Offline ────────────────
+@pos_bp.route("/ping")
+@login_required
+def ping():
+    return jsonify({"ok": True})
+
+
+@pos_bp.route("/offline-data")
+@login_required
+def offline_data():
+    """ຂໍ້ມູນທີ່ໜ້າຂາຍເກັບໄວ້ໃນເຄື່ອງ ເພື່ອຂາຍຕອນບໍ່ມີເນັດ"""
+    def top(order):
+        rows = db.session.query(SaleItem.product_id).join(Sale).filter(Sale.voided == False)\
+            .group_by(SaleItem.product_id).order_by(order.desc()).limit(12)
+        return [r[0] for r in rows]
+    return jsonify({
+        "products": [{**p.to_dict(), "cat": p.category_id}
+                     for p in Product.query.filter_by(active=True).order_by(Product.name)],
+        "popular": top(func.sum(SaleItem.qty)),
+        "recent": top(func.max(Sale.created_at)),
+        "customers": [{"id": c.id, "name": c.name, "phone": c.phone or "", "address": c.address or "",
+                       "debt": c.total_debt or 0, "map_url": c.map_url or ""}
+                      for c in Customer.query.order_by(Customer.name)],
+    })
+
+
+def _offline_sale_no(no):
+    """ໃຊ້ເລກທີ່ພິມໃນໃບບິນແລ້ວ. ຖ້າຊ້ຳກັບເຄື່ອງອື່ນ ໃຫ້ຕໍ່ທ້າຍ -2, -3"""
+    if not re.fullmatch(r"F\d{12}", no or ""):
+        return next_sale_no()
+    result, n = no, 1
+    while Sale.query.filter_by(sale_no=result).first():
+        n += 1
+        result = f"{no}-{n}"
+    return result
+
+
+def _sold_at(ms):
+    """ເວລາຂາຍແທ້ຈາກເຄື່ອງຂາຍ. ຖ້າໂມງເຄື່ອງຜິດຫຼາຍ ໃຊ້ເວລາປັດຈຸບັນ"""
+    now = datetime.now(timezone.utc)
+    try:
+        t = datetime.fromtimestamp(float(ms) / 1000, timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return now
+    return t if now - timedelta(days=60) < t < now + timedelta(minutes=10) else now
+
+
+def _sale_json(sale):
+    return jsonify({"sale_id": sale.id, "sale_no": sale.sale_no, "change_amount": sale.change_amount or 0})
+
+
 # ──────────────── Create sale ────────────────
 @pos_bp.route("/sale", methods=["POST"])
 @login_required
@@ -273,6 +326,16 @@ def create_sale():
     items = data.get("items", [])
     if not items:
         return jsonify({"error": "ບໍ່ມີລາຍການ"}), 400
+
+    uid        = data.get("uid") or None
+    offline_no = data.get("offline_no")  # ມີສະເພາະບິນທີ່ອອກຕອນບໍ່ມີເນັດ
+    if uid:
+        done = Sale.query.filter_by(client_uid=uid).first()
+        if done:  # ເຄີຍຮັບແລ້ວ ແຕ່ຄຳຕອບສົ່ງບໍ່ຮອດເຄື່ອງຂາຍ
+            if offline_no and done.sale_no != offline_no and not done.sale_no.startswith("F"):
+                done.sale_no = _offline_sale_no(offline_no)
+                db.session.commit()
+            return _sale_json(done)
 
     payment_type      = data.get("payment_type", "cash")
     currency          = data.get("currency", "LAK")
@@ -288,7 +351,7 @@ def create_sale():
     if rate_input:
         try:
             rate = float(rate_input)
-            if rate > 0:
+            if rate > 0 and not offline_no:
                 Setting.set("thb_to_lak", str(rate))
         except (ValueError, TypeError):
             rate = _get_rate()
@@ -317,7 +380,9 @@ def create_sale():
         change_amt = 0.0
 
     sale = Sale(
-        sale_no=next_sale_no(),
+        sale_no=_offline_sale_no(offline_no) if offline_no else next_sale_no(),
+        client_uid=uid,
+        created_at=_sold_at(data.get("sold_at")) if offline_no else datetime.now(timezone.utc),
         customer_id=customer_id,
         employee_id=current_user.id,
         subtotal=subtotal,
@@ -330,7 +395,14 @@ def create_sale():
         note=note,
     )
     db.session.add(sale)
-    db.session.flush()
+    try:
+        db.session.flush()
+    except IntegrityError:  # ສົ່ງບິນດຽວກັນພ້ອມກັນ 2 ເທື່ອ
+        db.session.rollback()
+        done = uid and Sale.query.filter_by(client_uid=uid).first()
+        if done:
+            return _sale_json(done)
+        return jsonify({"error": "ເລກບິນຊ້ຳ ກະລຸນາລອງໃໝ່"}), 409
 
     for product, qty, price, sub in sale_items:
         si = SaleItem(sale_id=sale.id, product_id=product.id,
@@ -347,40 +419,57 @@ def create_sale():
 
     db.session.commit()
     notify_n8n(sale)
-    return jsonify({"sale_id": sale.id, "sale_no": sale.sale_no, "change_amount": change_amt})
+    return _sale_json(sale)
 
 
 # ──────────────── Receipt ────────────────
+def _lao(dt, fmt="%d/%m/%Y %H:%M"):
+    return (dt + timedelta(hours=7)).strftime(fmt)  # ໃນຖານຂໍ້ມູນເປັນ UTC
+
+
+def _receipt_page(sale, currency="LAK", is_copy=False):
+    try:
+        rows = int(Setting.get("receipt_rows", "14"))
+    except ValueError:
+        rows = 14
+    shop = {
+        "name": Setting.get("shop_name", "ຮ້ານວັດສະດຸກໍ່ສ້າງ"),
+        "address": Setting.get("shop_address", ""),
+        "phone": Setting.get("shop_phone", ""),
+        "qr": Setting.get("shop_qr", ""),
+        "footer": Setting.get("receipt_footer", ""),
+        "auto_print": Setting.get("receipt_auto_print", "1") == "1",
+        "rows": rows,
+    }
+    bill = sale and {
+        "id": sale.id, "sale_no": sale.sale_no, "time": _lao(sale.created_at),
+        "customer": sale.customer and {
+            "id": sale.customer.id, "name": sale.customer.name,
+            "phone": sale.customer.phone, "address": sale.customer.address},
+        "items": [{"code": i.product.code, "name": i.product.name, "unit": i.product.unit,
+                   "qty": i.qty, "price": i.unit_price, "subtotal": i.subtotal} for i in sale.items],
+        "total": sale.total, "discount": sale.discount or 0, "change": sale.change_amount or 0,
+        "payment_type": sale.payment_type, "note": sale.note or "",
+        "voided": bool(sale.voided), "voided_at": _lao(sale.voided_at) if sale.voided_at else "",
+        "currency": currency, "rate": _get_rate(), "copy": is_copy,
+    }
+    return render_template("pos/receipt.html", shop=shop, bill=bill)
+
+
 @pos_bp.route("/receipt/<int:sale_id>")
 @login_required
 def receipt(sale_id):
-    sale = Sale.query.get_or_404(sale_id)
-    rate = _get_rate()
-    try:
-        receipt_rows = int(Setting.get("receipt_rows", "14"))
-    except Exception:
-        receipt_rows = 14
     currency = request.args.get("currency", "LAK").upper()
-    if currency not in ("LAK", "THB"):
-        currency = "LAK"
-    is_copy = request.args.get("copy", "0") == "1"
-    # Convert stored UTC naive datetime → Lao time (UTC+7)
-    _dt = sale.created_at
-    if _dt.tzinfo is None:
-        _dt = _dt.replace(tzinfo=timezone.utc)
-    sale_time_str = _dt.astimezone(_TZ_LAO).strftime('%d/%m/%Y %H:%M')
-    return render_template("pos/receipt.html", sale=sale,
-        shop_name=Setting.get("shop_name", "ຮ້ານວັດສະດຸກໍ່ສ້າງ"),
-        shop_address=Setting.get("shop_address", ""),
-        shop_phone=Setting.get("shop_phone", ""),
-        shop_qr=Setting.get("shop_qr", ""),
-        receipt_footer=Setting.get("receipt_footer", ""),
-        receipt_auto_print=Setting.get("receipt_auto_print", "1"),
-        receipt_rows=receipt_rows,
-        rate=rate,
-        currency=currency,
-        is_copy=is_copy,
-        sale_time_str=sale_time_str)
+    return _receipt_page(Sale.query.get_or_404(sale_id),
+                         currency if currency in ("LAK", "THB") else "LAK",
+                         request.args.get("copy", "0") == "1")
+
+
+@pos_bp.route("/receipt/offline")
+@login_required
+def receipt_offline():
+    """ໃບບິນເປົ່າທີ່ເຄື່ອງຂາຍເກັບໄວ້: ຂໍ້ມູນບິນມາຈາກຄວາມຈຳຂອງເຄື່ອງ (#uid)"""
+    return _receipt_page(None)
 
 
 # ──────────────── Void sale ────────────────

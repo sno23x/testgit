@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ໃບບິນ {{ sale.sale_no }}</title>
+  <title>ໃບບິນ {{ bill.sale_no if bill }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wdth,wght@100,300;100,400;100,600;100,700&display=swap" rel="stylesheet"/>
   <script>if (localStorage.getItem('darkMode') === '1') document.documentElement.classList.add('dark');</script>
   <style id="dyn-page">@page { size: A5 portrait; margin: 0; }</style>
   <style>
+    :root { --icon-accent: transparent; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
@@ -218,263 +219,26 @@
 </head>
 <body>
 
-{% set sym = '฿' if currency == 'THB' else '₭' %}
-{% set rate_f = rate | float %}
-
 <div class="no-print">
   <span class="fmt-label">ຮູບແບບ:</span>
   <button id="btn-a5" class="btn-fmt active" onclick="doPrint('a5')">{% include 'icons/printer.svg' %} ພິມ A5</button>
   <button id="btn-th"  class="btn-fmt"        onclick="doPrint('thermal')">{% include 'icons/printer.svg' %} ພິມ Thermal 80mm</button>
   <div class="btn-sep"></div>
-  {% if sale.voided %}
-  <span class="btn-voided-tag">{% include 'icons/cross-mark.svg' %} ຍົກເລີກແລ້ວ{% if sale.voided_at %} – {{ sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}</span>
-  {% else %}
-  <form method="POST" action="/pos/void/{{ sale.id }}" style="margin:0;"
-        onsubmit="return confirm('ຍົກເລີກບິນ {{ sale.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock ແລະ ບໍ່ໄລ່ເປັນລາຍຮັບ')">
+  {% if bill and bill.voided %}
+  <span class="btn-voided-tag">{% include 'icons/cross-mark.svg' %} ຍົກເລີກແລ້ວ{% if bill.voided_at %} – {{ bill.voided_at }}{% endif %}</span>
+  {% elif bill %}
+  <form method="POST" action="/pos/void/{{ bill.id }}" style="margin:0;"
+        onsubmit="return confirm('ຍົກເລີກບິນ {{ bill.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock ແລະ ບໍ່ໄລ່ເປັນລາຍຮັບ')">
     <button type="submit" class="btn-void">{% include 'icons/trash-can.svg' %} ຍົກເລີກບິນ</button>
   </form>
   {% endif %}
   <button class="btn-close-w" onclick="window.close()">{% include 'icons/cross-mark.svg' %} ປິດ</button>
 </div>
 
-<div class="page-wrap">
-<div class="page">
-  {% if sale.voided %}<div class="watermark void">ຍົກເລີກ</div>{% elif is_copy %}<div class="watermark">ສຳເນົາ</div>{% endif %}
+<div class="page-wrap"><div class="page" id="page"></div></div>
 
-  {# ══ SHARED: Header ══ #}
-  <div class="header">
-    <div class="shop-info">
-      <div class="shop-name">{{ shop_name }}</div>
-      {% if shop_address %}<div class="shop-addr">{{ shop_address }}</div>{% endif %}
-      {% if shop_phone  %}<div class="shop-addr">ໂທ: {{ shop_phone }}</div>{% endif %}
-    </div>
-    <div class="header-right a5-only">
-      {% if shop_qr %}
-        <img class="qr" src="{{ shop_qr }}" alt="QR"/>
-      {% else %}
-        <div class="qr-placeholder">QR<br/>ຮ້ານ</div>
-      {% endif %}
-      <div class="date-line">ວັນທີ {{ sale.created_at.strftime('%d/%m/%Y') }}</div>
-      {% if sale.customer %}
-      <div class="date-line">ID: CID{{ '%03d' % sale.customer.id }}</div>
-      {% endif %}
-    </div>
-  </div>
-
-  {# Thermal: date + bill no (UTC+7 corrected time) #}
-  <div class="th-only th-meta th-flex">
-    <span>{{ sale_time_str }}</span>
-    <span style="font-weight:700;">{{ sale.sale_no }}</span>
-  </div>
-
-  {# ══ SHARED: Title ══ #}
-  <div class="bill-title">ໃບບິນສິນຄ້າ</div>
-  {% if is_copy %}<div class="copy-badge">— ສຳເນົາ —</div>{% endif %}
-
-  {# ══ A5: Customer info ══ #}
-  <div class="cust-row a5-only">
-    <span class="cust-label">ຊື່:</span>
-    <span>{{ sale.customer.name if sale.customer else 'ລູກຄ້າທົ່ວໄປ' }}</span>
-    <span class="cust-label">ເບີໂທ:</span>
-    <span>{{ sale.customer.phone if sale.customer else '-' }}</span>
-  </div>
-  <div class="cust-row a5-only">
-    <span class="cust-label">ທີ່ຢູ່:</span>
-    <span>{{ sale.customer.address if sale.customer and sale.customer.address else '-' }}</span>
-  </div>
-
-  {# Thermal: compact customer #}
-  <div class="th-only">
-    <div class="th-cust">
-      <span class="th-clbl">ຊື່:</span>
-      <span>{{ sale.customer.name if sale.customer else 'ລູກຄ້າທົ່ວໄປ' }}</span>
-      <span class="th-cdiv">|</span>
-      <span class="th-clbl">ໂທ:</span>
-      <span>{{ sale.customer.phone if sale.customer else '—' }}</span>
-    </div>
-  </div>
-
-  {# ══ A5: 7-column items table ══ #}
-  <table class="items a5-only">
-    <thead>
-      <tr>
-        <th style="width:9mm;">ລ/ດ</th>
-        <th style="width:16mm;">ລະຫັດ</th>
-        <th class="left" style="padding-left:4mm;">ຊື່ສິນຄ້າ</th>
-        <th style="width:12mm;">ຈ/ນ</th>
-        <th style="width:14mm;">ໜ່ວຍ</th>
-        <th style="width:22mm;">ລາຄາ</th>
-        <th style="width:22mm;">ເປັນເງິນ</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% set ns = namespace(count=0) %}
-      {% for item in sale.items %}
-      {% set ns.count = ns.count + 1 %}
-      <tr>
-        <td style="text-align:center;">{{ ns.count }}</td>
-        <td style="text-align:center;"><small>{{ item.product.code }}</small></td>
-        <td class="left" style="padding-left:4mm;">{{ item.product.name }}</td>
-        <td style="text-align:center;">{{ "{:g}".format(item.qty) }}</td>
-        <td style="text-align:center;">{{ item.product.unit }}</td>
-        <td style="text-align:center;">
-          {% if currency == 'THB' %}{{ "{:,.2f}".format(item.unit_price / rate_f) }}
-          {% else %}{{ "{:,.0f}".format(item.unit_price) }}{% endif %}
-        </td>
-        <td style="text-align:center;">
-          {% if currency == 'THB' %}{{ "{:,.2f}".format(item.subtotal / rate_f) }}
-          {% else %}{{ "{:,.0f}".format(item.subtotal) }}{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-      {% for i in range(ns.count + 1, receipt_rows + 1) %}
-      <tr class="empty">
-        <td style="text-align:center;">{{ i }}</td>
-        <td></td><td></td><td></td><td></td><td></td><td></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  {# ══ Thermal: 2-line items + totals/QR (one th-only block) ══ #}
-  <div class="th-only">
-    <div class="t-items">
-      {% for item in sale.items %}
-      <div class="ti">
-        <span class="ti-n">{{ loop.index }}.</span>
-        <div class="ti-b">
-          <div class="ti-name">{{ item.product.name }}</div>
-          <div class="ti-d">
-            {{ "{:g}".format(item.qty) }}{{ item.product.unit }} ×
-            {% if currency == 'THB' %}{{ "{:,.2f}".format(item.unit_price / rate_f) }}
-            {% else %}{{ "{:,.0f}".format(item.unit_price) }}{% endif %}
-          </div>
-        </div>
-        <span class="ti-s">
-          {% if currency == 'THB' %}{{ "{:,.2f}".format(item.subtotal / rate_f) }}
-          {% else %}{{ "{:,.0f}".format(item.subtotal) }}{% endif %}
-        </span>
-      </div>
-      {% endfor %}
-    </div>
-
-    <div class="th-total">
-      <span class="lbl">ລວມເງິນ</span>
-      <span>
-        {% if currency == 'THB' %}{{ "{:,.2f}".format(sale.total / rate_f) }}{{ sym }}
-        {% else %}{{ "{:,.0f}".format(sale.total) }}{{ sym }}{% endif %}
-      </span>
-    </div>
-
-    {% if sale.discount and sale.discount > 0 %}
-    <div class="th-subrow">
-      <span>ສ່ວນຫຼຸດ</span>
-      <span>– {% if currency == 'THB' %}{{ "{:,.2f}".format(sale.discount / rate_f) }}{{ sym }}
-      {% else %}{{ "{:,.0f}".format(sale.discount) }}{{ sym }}{% endif %}</span>
-    </div>
-    {% endif %}
-
-    {% if sale.payment_type == 'cash' and (sale.change_amount or 0) > 0 %}
-    <div class="change-box">
-      {% set recv = sale.total + (sale.change_amount or 0) %}
-      <div class="cr">
-        <span>ຮັບເງິນ</span>
-        <span>{% if currency == 'THB' %}{{ "{:,.2f}".format(recv / rate_f) }}{{ sym }}
-        {% else %}{{ "{:,.0f}".format(recv) }}{{ sym }}{% endif %}</span>
-      </div>
-      <div class="cr hl">
-        <span>ທອນ</span>
-        <span>{% if currency == 'THB' %}{{ "{:,.2f}".format((sale.change_amount or 0) / rate_f) }}{{ sym }}
-        {% else %}{{ "{:,.0f}".format(sale.change_amount or 0) }}{{ sym }}{% endif %}</span>
-      </div>
-    </div>
-    {% endif %}
-
-    <div class="th-payinfo">
-      ປະເພດ: <strong>
-        {% if sale.payment_type == 'cash' %}ເງິນສົດ
-        {% elif sale.payment_type == 'transfer' %}ໂອນເງິນ
-        {% else %}ຈັດສົ່ງ{% endif %}      </strong>
-      {% if sale.note %} | ໝາຍເຫດ: {{ sale.note }}{% endif %}
-    </div>
-
-    {% if sale.payment_type == 'transfer' %}
-    <div class="transfer-th">
-      <div class="t-lbl">ຊ່ອງທາງໂອນເງິນ</div>
-      {% if shop_qr %}<img class="qr-lg" src="{{ shop_qr }}" alt="QR ໂອນ"/>
-      {% else %}<div class="qr-placeholder-lg">QR<br/>ໂອນ</div>{% endif %}
-    </div>
-    {% endif %}
-
-    {% if receipt_footer %}
-    <div class="th-footer">{{ receipt_footer }}</div>
-    {% endif %}
-  </div>{# /th-only #}
-
-  {# ══ A5: Total ══ #}
-  <div class="total-row a5-only">
-    <span class="label">ເປັນເງິນ</span>
-    <span class="amount">
-      {% if currency == 'THB' %}{{ "{:,.2f}".format(sale.total / rate_f) }}{{ sym }}
-      {% else %}{{ "{:,.0f}".format(sale.total) }}{{ sym }}{% endif %}
-    </span>
-  </div>
-
-  {% if sale.discount and sale.discount > 0 %}
-  <div class="a5-only" style="display:flex; justify-content:space-between; font-size:9.5pt; color:#555; margin-bottom:2mm;">
-    <span>ສ່ວນຫຼຸດ</span>
-    <span>-{% if currency == 'THB' %}{{ "{:,.2f}".format(sale.discount / rate_f) }}{{ sym }}
-    {% else %}{{ "{:,.0f}".format(sale.discount) }}{{ sym }}{% endif %}</span>
-  </div>
-  {% endif %}
-
-  <div class="a5-only" style="font-size:9pt; color:#555; margin-bottom:3mm;">
-    ປະເພດ: <strong>
-      {% if sale.payment_type == 'cash' %}ເງິນສົດ
-      {% elif sale.payment_type == 'transfer' %}ໂອນເງິນ
-      {% else %}ຈັດສົ່ງ{% endif %}
-    </strong>
-    {% if sale.note %} &nbsp;|&nbsp; ໝາຍເຫດ: {{ sale.note }}{% endif %}
-  </div>
-
-  {% if receipt_footer %}
-  <div class="a5-only" style="text-align:center; font-size:9pt; color:#555; margin-top:3mm;">
-    {{ receipt_footer }}
-  </div>
-  {% endif %}
-
-  {# ══ A5: Signatures — direct child of .page so margin-top:auto works ══ #}
-  <div class="sig-row a5-only">
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <div class="sig-label">ລາຍເຊັນລູກຄ້າ</div>
-    </div>
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <div class="sig-label">ຜູ້ຮັບເງິນ</div>
-    </div>
-  </div>
-
-</div><!-- .page -->
-</div><!-- .page-wrap -->
-
-<script>
-  function setFormat(fmt) {
-    document.body.classList.toggle('fmt-thermal', fmt === 'thermal');
-    document.getElementById('btn-a5').classList.toggle('active', fmt === 'a5');
-    document.getElementById('btn-th').classList.toggle('active', fmt === 'thermal');
-    document.getElementById('dyn-page').textContent =
-      fmt === 'thermal'
-        ? '@page { size: 80mm auto; margin: 0; }'
-        : '@page { size: A5 portrait; margin: 0; }';
-  }
-  function doPrint(fmt) {
-    setFormat(fmt);
-    setTimeout(function() { window.print(); }, 80);
-  }
-  {% if receipt_auto_print == '1' %}
-  window.addEventListener('load', function() { setTimeout(function() { doPrint('a5'); }, 400); });
-  {% endif %}
-</script>
+<script>const SHOP = {{ shop | tojson }}, BILL = {{ bill | tojson }};</script>
+<script src="{{ url_for('static', filename='js/offline.js') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt.js') }}"></script>
 </body>
 </html>

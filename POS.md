@@ -344,6 +344,12 @@ net_salary     = max(0, net_salary)
 - ໃບບິນ A5 (Jinja2 → print dialog)
 - ຍົກເລີກໃບ (void) — stock ກັບຄືນ, ຕັດຈາກລາຍຮັບ
 
+### ຂາຍຕອນບໍ່ມີເນັດ
+- `static/js/sw.js` (service worker, ເປີດທີ່ `/sw.js`): ເກັບໜ້າຂາຍ, ໃບບິນເປົ່າ, CSS/JS, ຕົວໜັງສື ແລະ ຮູບໄວ້ໃນເຄື່ອງ
+- `static/js/offline.js`: ເກັບສິນຄ້າ, ລູກຄ້າ ແລະ ບິນໃນ IndexedDB, ສົ່ງບິນຄ້າງເອງເມື່ອມີເນັດ
+- ບິນ offline ໃຊ້ເລກ `F` + ວວດດປປປປ + ລຳດັບ. `sales.client_uid` ກັນບິນຊ້ຳເວລາສົ່ງຄືນ
+- `static/js/receipt.js`: ແຕ້ມໃບບິນ A5/80mm ທັງບິນຈາກ server ແລະ ບິນ offline
+
 ### ເງິນເດືອນ
 1. **ບັນທຶກການເຂົ້າວຽກ** (`/payroll/attendance`) ທຸກວັນ
    - ພະນັກງານ **ລາຍວັນ** (pay_type=daily): ຖ້າ status=present → Expense ສ້າງ auto

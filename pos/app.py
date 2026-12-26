@@ -177,6 +177,13 @@ def create_app():
     app.register_blueprint(chat_bp, url_prefix="/chat")
     app.register_blueprint(dm_bp, url_prefix="/dm")
 
+    @app.route("/sw.js")
+    def service_worker():
+        # ຕ້ອງຢູ່ root ຈຶ່ງຄຸມທຸກໜ້າໄດ້
+        resp = app.send_static_file("js/sw.js")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
     # Run DB migrations on every startup (safe with gunicorn too)
     run_migrations(app)
 
@@ -287,6 +294,8 @@ def run_migrations(app):
             "ALTER TABLE debt_payments ADD COLUMN currency VARCHAR(5) DEFAULT 'LAK'",
             "ALTER TABLE sale_items ADD COLUMN cost_total FLOAT",
             "ALTER TABLE sale_items ADD COLUMN cost_lots TEXT",
+            "ALTER TABLE sales ADD COLUMN client_uid VARCHAR(40)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_sales_client_uid ON sales (client_uid)",
             # ບິນເກົ່າກ່ອນມີ FIFO: ຈື່ຕົ້ນທຶນປັດຈຸບັນໄວ້ເທື່ອດຽວ
             """UPDATE sale_items
                SET cost_total = qty * COALESCE(

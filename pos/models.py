@@ -131,6 +131,7 @@ class Sale(db.Model):
     paid_amount = db.Column(db.Float, default=0)
     change_amount = db.Column(db.Float, default=0)
     note = db.Column(db.Text, default="")
+    client_uid = db.Column(db.String(40), nullable=True)  # ລະຫັດສະເພາະຈາກໜ້າຂາຍ ກັນບິນຊ້ຳເວລາສົ່ງຄືນ
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     voided = db.Column(db.Boolean, default=False)
     voided_at = db.Column(db.DateTime, nullable=True)

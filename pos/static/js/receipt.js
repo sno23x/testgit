@@ -1,0 +1,108 @@
+// ແຕ້ມໃບບິນ (A5 ແລະ 80mm) ຈາກຂໍ້ມູນ JSON. ໃຊ້ຮ່ວມກັນທັງບິນຈາກ server ແລະ ບິນ offline
+function receiptHtml(b, shop) {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const thb = b.currency === 'THB', sym = thb ? '฿' : '₭', d = thb ? 2 : 0;
+  const m = v => (thb ? v / b.rate : v).toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const q = v => String(+(+v).toPrecision(6));
+  const c = b.customer, name = esc(c ? c.name : 'ລູກຄ້າທົ່ວໄປ');
+  const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payment_type] || 'ຈັດສົ່ງ';
+  const td = 'style="text-align:center;"';
+  let blank = '';
+  for (let i = b.items.length + 1; i <= shop.rows; i++) blank += `<tr class="empty"><td ${td}>${i}</td>${'<td></td>'.repeat(6)}</tr>`;
+
+  return `
+  ${b.voided ? '<div class="watermark void">ຍົກເລີກ</div>' : b.copy ? '<div class="watermark">ສຳເນົາ</div>' : ''}
+  <div class="header">
+    <div class="shop-info">
+      <div class="shop-name">${esc(shop.name)}</div>
+      ${shop.address ? `<div class="shop-addr">${esc(shop.address)}</div>` : ''}
+      ${shop.phone ? `<div class="shop-addr">ໂທ: ${esc(shop.phone)}</div>` : ''}
+    </div>
+    <div class="header-right a5-only">
+      ${shop.qr ? `<img class="qr" src="${esc(shop.qr)}" alt="QR"/>` : '<div class="qr-placeholder">QR<br/>ຮ້ານ</div>'}
+      <div class="date-line">ວັນທີ ${esc(b.time.slice(0, 10))}</div>
+      ${c ? `<div class="date-line">ID: CID${String(c.id).padStart(3, '0')}</div>` : ''}
+    </div>
+  </div>
+  <div class="th-only th-meta th-flex"><span>${esc(b.time)}</span><span style="font-weight:700;">${esc(b.sale_no)}</span></div>
+  <div class="bill-title">ໃບບິນສິນຄ້າ</div>
+  ${b.copy ? '<div class="copy-badge">— ສຳເນົາ —</div>' : ''}
+
+  <div class="cust-row a5-only">
+    <span class="cust-label">ຊື່:</span> <span>${name}</span>
+    <span class="cust-label">ເບີໂທ:</span> <span>${esc(c ? c.phone : '-')}</span>
+  </div>
+  <div class="cust-row a5-only"><span class="cust-label">ທີ່ຢູ່:</span> <span>${esc((c && c.address) || '-')}</span></div>
+  <div class="th-only"><div class="th-cust">
+    <span class="th-clbl">ຊື່:</span> <span>${name}</span> <span class="th-cdiv">|</span>
+    <span class="th-clbl">ໂທ:</span> <span>${esc(c ? c.phone : '—')}</span>
+  </div></div>
+
+  <table class="items a5-only">
+    <thead><tr>
+      <th style="width:9mm;">ລ/ດ</th><th style="width:16mm;">ລະຫັດ</th><th class="left" style="padding-left:4mm;">ຊື່ສິນຄ້າ</th>
+      <th style="width:12mm;">ຈ/ນ</th><th style="width:14mm;">ໜ່ວຍ</th><th style="width:22mm;">ລາຄາ</th><th style="width:22mm;">ເປັນເງິນ</th>
+    </tr></thead>
+    <tbody>
+      ${b.items.map((i, n) => `<tr>
+        <td ${td}>${n + 1}</td><td ${td}><small>${esc(i.code)}</small></td>
+        <td class="left" style="padding-left:4mm;">${esc(i.name)}</td>
+        <td ${td}>${q(i.qty)}</td><td ${td}>${esc(i.unit)}</td><td ${td}>${m(i.price)}</td><td ${td}>${m(i.subtotal)}</td>
+      </tr>`).join('')}${blank}
+    </tbody>
+  </table>
+
+  <div class="th-only">
+    <div class="t-items">
+      ${b.items.map((i, n) => `<div class="ti">
+        <span class="ti-n">${n + 1}.</span>
+        <div class="ti-b"><div class="ti-name">${esc(i.name)}</div><div class="ti-d">${q(i.qty)}${esc(i.unit)} × ${m(i.price)}</div></div>
+        <span class="ti-s">${m(i.subtotal)}</span>
+      </div>`).join('')}
+    </div>
+    <div class="th-total"><span class="lbl">ລວມເງິນ</span><span>${m(b.total)}${sym}</span></div>
+    ${b.discount > 0 ? `<div class="th-subrow"><span>ສ່ວນຫຼຸດ</span><span>– ${m(b.discount)}${sym}</span></div>` : ''}
+    ${b.payment_type === 'cash' && b.change > 0 ? `<div class="change-box">
+      <div class="cr"><span>ຮັບເງິນ</span><span>${m(b.total + b.change)}${sym}</span></div>
+      <div class="cr hl"><span>ທອນ</span><span>${m(b.change)}${sym}</span></div>
+    </div>` : ''}
+    <div class="th-payinfo">ປະເພດ: <strong>${pay}</strong>${b.note ? ` | ໝາຍເຫດ: ${esc(b.note)}` : ''}</div>
+    ${b.payment_type === 'transfer' ? `<div class="transfer-th">
+      <div class="t-lbl">ຊ່ອງທາງໂອນເງິນ</div>
+      ${shop.qr ? `<img class="qr-lg" src="${esc(shop.qr)}" alt="QR ໂອນ"/>` : '<div class="qr-placeholder-lg">QR<br/>ໂອນ</div>'}
+    </div>` : ''}
+    ${shop.footer ? `<div class="th-footer">${esc(shop.footer)}</div>` : ''}
+  </div>
+
+  <div class="total-row a5-only"><span class="label">ເປັນເງິນ</span><span class="amount">${m(b.total)}${sym}</span></div>
+  ${b.discount > 0 ? `<div class="a5-only" style="display:flex; justify-content:space-between; font-size:9.5pt; color:#555; margin-bottom:2mm;">
+    <span>ສ່ວນຫຼຸດ</span><span>-${m(b.discount)}${sym}</span></div>` : ''}
+  <div class="a5-only" style="font-size:9pt; color:#555; margin-bottom:3mm;">
+    ປະເພດ: <strong>${pay}</strong>${b.note ? ` &nbsp;|&nbsp; ໝາຍເຫດ: ${esc(b.note)}` : ''}</div>
+  ${shop.footer ? `<div class="a5-only" style="text-align:center; font-size:9pt; color:#555; margin-top:3mm;">${esc(shop.footer)}</div>` : ''}
+  <div class="sig-row a5-only">
+    <div class="sig-box"><div class="sig-line"></div><div class="sig-label">ລາຍເຊັນລູກຄ້າ</div></div>
+    <div class="sig-box"><div class="sig-line"></div><div class="sig-label">ຜູ້ຮັບເງິນ</div></div>
+  </div>`;
+}
+
+function setFormat(fmt) {
+  document.body.classList.toggle('fmt-thermal', fmt === 'thermal');
+  document.getElementById('btn-a5').classList.toggle('active', fmt === 'a5');
+  document.getElementById('btn-th').classList.toggle('active', fmt === 'thermal');
+  document.getElementById('dyn-page').textContent = `@page { size: ${fmt === 'thermal' ? '80mm auto' : 'A5 portrait'}; margin: 0; }`;
+}
+function doPrint(fmt) {
+  setFormat(fmt);
+  setTimeout(() => window.print(), 80);
+}
+
+(async () => {
+  const b = BILL || await Offline.receipt(location.hash.slice(1));
+  const page = document.getElementById('page');
+  if (!b) { page.textContent = 'ບໍ່ພົບບິນນີ້ໃນເຄື່ອງ. ບິນອາດສົ່ງຂຶ້ນ server ແລ້ວ, ໃຫ້ເບິ່ງໃນໜ້າລາຍງານ.'; return; }
+  document.title = 'ໃບບິນ ' + b.sale_no;
+  page.innerHTML = receiptHtml(b, SHOP);
+  await Promise.all([...page.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  if (SHOP.auto_print) setTimeout(() => doPrint('a5'), 400);
+})();
