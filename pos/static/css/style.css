@@ -527,6 +527,14 @@ textarea.form-control { min-height: 84px; }
 #cartSheetOverlay { display: none; position: fixed; inset: 0; z-index: 1038; background: rgba(0,0,0,.5); }
 #cartSheetOverlay.show { display: block; }
 
+.held-row { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 94px; overflow-y: auto; flex-shrink: 0; margin-bottom: .5rem; padding: 0 1rem; }
+.held-row[hidden] { display: none; }
+.held-btn, .held-chip { display: inline-flex; align-items: center; gap: .4rem; flex-shrink: 0; min-height: 38px; padding: .2rem .75rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .9rem; }
+.held-btn { color: var(--primary); font-weight: 600; }
+.held-chip { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.held-chip span { max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.held-btn:hover, .held-chip:hover { border-color: currentColor; }
+
 .pos-view-cart-bar {
   position: fixed;
   left: 10px; right: 10px;

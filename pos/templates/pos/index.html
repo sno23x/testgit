@@ -47,6 +47,9 @@
       <button class="icon-btn" onclick="clearBill()" title="ລ້າງບິນ" aria-label="ລ້າງບິນ"><i class="bi bi-trash"></i></button>
     </div>
 
+    <!-- ພັກບິນ: ບິນທີ່ລໍລູກຄ້າຈ່າຍ -->
+    <div class="held-row" id="heldRow" hidden></div>
+
     <div class="bill-cust">
       <div id="rateRow" class="d-none mb-2">
         <div class="d-flex align-items-center gap-2">
@@ -160,6 +163,7 @@
       </div>
       <div class="modal-footer justify-content-center gap-2 py-2">
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">ຍົກເລີກ</button>
+        <button class="btn btn-outline-primary" onclick="holdBill()"><i class="bi bi-pause-circle me-1"></i>ພັກບິນ</button>
         <button class="btn btn-success btn-lg px-4 fw-bold" onclick="confirmTransfer()">
           <i class="bi bi-check-lg me-1"></i>ຢືນຢັນໂອນແລ້ວ
         </button>
@@ -236,6 +240,7 @@
       </div>
       <div class="modal-footer pt-1">
         <button class="btn btn-secondary" data-bs-dismiss="modal">ຍົກເລີກ</button>
+        <button class="btn btn-outline-primary" onclick="holdBill()"><i class="bi bi-pause-circle me-1"></i>ພັກບິນ</button>
         <button class="btn btn-success btn-lg fw-bold px-4" onclick="confirmPayment()">
           <i class="bi bi-check-circle me-1"></i>ຢືນຢັນ
         </button>
@@ -245,7 +250,7 @@
 </div>
 
 <!-- Success modal -->
-<div class="modal fade" id="successModal" tabindex="-1">
+<div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-sm modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-body text-center py-4">
@@ -706,7 +711,56 @@ function clearBill() {
   mirror('cart_cleared', {});
 }
 
+// ─── ພັກບິນ: ເກັບໃນ localStorage ຈຶ່ງບໍ່ຫາຍຕອນ refresh ແລະ ໃຊ້ໄດ້ຕອນບໍ່ມີເນັດ ───
+const readHeld = () => JSON.parse(localStorage.getItem('heldBills') || '[]');
+const cartTotal = list => list.reduce((s, i) => s + i.unit_price * i.qty, 0);
+
+function storeCurrentBill() {
+  localStorage.setItem('heldBills', JSON.stringify([...readHeld(), {
+    id: Date.now(), cart, customer: selectedCust,
+    note: document.getElementById('noteInput').value,
+    currency: document.querySelector('input[name="currency"]:checked').value,
+  }]));
+}
+function holdBill() {
+  if (!cart.length || submitting) return;
+  storeCurrentBill();
+  document.getElementById('curLAK').checked = true;
+  clearBill();
+  paymentModal.hide();
+  transferModal.hide();
+  closeCartSheet();
+  searchInput.focus();
+}
+function resumeBill(id) {
+  if (submitting) return;
+  if (!readHeld().some(b => b.id === id)) { drawHeld(); return; }  // tab ອື່ນເອົາໄປແລ້ວ
+  if (cart.length) storeCurrentBill();                             // ສະຫຼັບກັນ, ບິນທີ່ເປີດຢູ່ບໍ່ຫາຍ
+  const held = readHeld(), b = held.find(h => h.id === id);
+  localStorage.setItem('heldBills', JSON.stringify(held.filter(h => h !== b)));
+  clearCustomer();
+  cart = b.cart;
+  if (b.customer) selectCustomer(b.customer.id, b.customer.name, b.customer.phone, b.customer.debt, b.customer.mapUrl);
+  document.getElementById('noteInput').value = b.note;
+  document.getElementById(b.currency === 'THB' ? 'curTHB' : 'curLAK').checked = true;
+  renderCart();
+  if (lastProducts.length) renderResults(lastProducts);
+}
+function drawHeld() {
+  const held = readHeld(), row = document.getElementById('heldRow'), today = new Date().toDateString();
+  row.hidden = !held.length && !cart.length;
+  row.innerHTML = (cart.length ? '<button class="held-btn" onclick="holdBill()"><i class="bi bi-pause-circle"></i>ພັກບິນ</button>' : '')
+    + held.map(b => {
+      const t = new Date(b.id), when = t.toDateString() === today
+        ? t.toLocaleTimeString('en-GB').slice(0, 5) : t.toLocaleDateString('en-GB').slice(0, 5);
+      return `<button class="held-chip" onclick="resumeBill(${b.id})" title="ກັບມາຄິດເງິນຕໍ່">
+        <span>${b.customer ? esc(b.customer.name) : 'ບິນ ' + when}</span><b>${cartTotal(b.cart).toLocaleString()}</b></button>`;
+    }).join('');
+}
+addEventListener('storage', e => { if (e.key === 'heldBills') { drawHeld(); _updateViewCartBar(); } });
+
 function recalc() {
+  drawHeld();
   const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
   rateVal = parseFloat(document.getElementById('rateInput').value) || LAK_RATE;
 
@@ -798,7 +852,9 @@ function customerLookup() {
   }, 250);
 }
 
+let selectedCust = null;
 function selectCustomer(id, name, phone, debt, mapUrl) {
+  selectedCust = { id, name, phone, debt, mapUrl };
   document.getElementById('customerId').value = id;
   document.getElementById('customerMapUrl').value = mapUrl || '';
   document.getElementById('customerSearch').value = name + (phone ? ` (${phone})` : '');
@@ -820,6 +876,7 @@ function selectCustomer(id, name, phone, debt, mapUrl) {
 }
 
 function clearCustomer() {
+  selectedCust = null;
   document.getElementById('customerId').value = '';
   document.getElementById('customerMapUrl').value = '';
   document.getElementById('customerSearch').value = '';
@@ -907,7 +964,10 @@ function confirmTransfer() {
   doSubmit('transfer');
 }
 
+let submitting = false;  // ກຳລັງບັນທຶກ: ບໍ່ໃຫ້ກົດຊ້ຳ ຫຼື ພັກບິນທີ່ກຳລັງຂາຍ
 function doSubmit(type, paidAmount) {
+  if (submitting) return;
+  submitting = true;
   const customerId = document.getElementById('customerId').value;
   const currency = document.querySelector('input[name="currency"]:checked')?.value || 'LAK';
   const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
@@ -945,7 +1005,8 @@ function doSubmit(type, paidAmount) {
       });
     }
     successModal.show();
-  }).catch(() => alert('ເກີດຂໍ້ຜິດພາດ ກະລຸນາລອງໃໝ່'));
+  }).catch(() => alert('ເກີດຂໍ້ຜິດພາດ ກະລຸນາລອງໃໝ່'))
+    .finally(() => { submitting = false; });
 }
 
 function newBill() {
@@ -982,7 +1043,10 @@ function _updateViewCartBar() {
     document.getElementById('vcb-total').textContent =
       Number(total).toLocaleString() + ' ກີບ';
   } else {
-    bar.style.display = 'none';
+    const held = readHeld();
+    bar.style.display = held.length ? 'flex' : 'none';
+    document.getElementById('vcb-count').textContent = 'ພັກໄວ້';
+    document.getElementById('vcb-total').textContent = held.length + ' ບິນ';
     closeCartSheet();
   }
 }

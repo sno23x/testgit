@@ -344,6 +344,9 @@ net_salary     = max(0, net_salary)
 - ໃບບິນ A5 (Jinja2 → print dialog)
 - ຍົກເລີກໃບ (void) — stock ກັບຄືນ, ຕັດຈາກລາຍຮັບ
 
+### ພັກບິນ
+ບິນທີ່ລໍລູກຄ້າຈ່າຍເກັບໃນ `localStorage.heldBills` ຂອງເຄື່ອງຂາຍ. ບໍ່ຕັດ stock ແລະ ບໍ່ສົ່ງຂຶ້ນ server ຈົນກວ່າຈະຢືນຢັນການຈ່າຍ.
+
 ### ຂາຍຕອນບໍ່ມີເນັດ
 - `static/js/sw.js` (service worker, ເປີດທີ່ `/sw.js`): ເກັບໜ້າຂາຍ, ໃບບິນເປົ່າ, CSS/JS, ຕົວໜັງສື ແລະ ຮູບໄວ້ໃນເຄື່ອງ
 - `static/js/offline.js`: ເກັບສິນຄ້າ, ລູກຄ້າ ແລະ ບິນໃນ IndexedDB, ສົ່ງບິນຄ້າງເອງເມື່ອມີເນັດ
