@@ -115,7 +115,6 @@
                 <span class="input-group-text">฿</span>
                 <input type="number" id="cost_price_thb" name="cost_price_thb"
                        class="form-control" step="0.01" min="0"
-                       value="{{ (product.cost_price / cost_thb_rate)|round(2) if product and product.cost_price else '' }}"
                        placeholder="0.00" oninput="calcCostKip()"/>
               </div>
               <div class="form-text">1 ບາດ = {{ cost_thb_rate }} ກີບ</div>
@@ -225,14 +224,14 @@ function calcKip() {
   }
 }
 
-// Sell price LAK → THB (reverse)
+// ພິມເປັນກີບ: ໃຊ້ໂຕເລກນັ້ນເລີຍ. ບໍ່ຕື່ມຊ່ອງບາດ ເພາະ server ຈະຄິດຈາກບາດແລ້ວປັດເສດ
 function calcThbFromKip() {
   const kip = parseFloat(document.getElementById('sell_price').value) || 0;
   if (kip > 0 && rate > 0) {
     const thb = (kip / rate).toFixed(2);
-    document.getElementById('price_thb').value = thb;
+    document.getElementById('price_thb').value = '';
     document.getElementById('calcResult').textContent =
-      `${kip.toLocaleString()} ÷ ${rate.toLocaleString()} = ฿${thb}`;
+      `≈ ฿${thb}`;
   } else {
     document.getElementById('price_thb').value = '';
     document.getElementById('calcResult').textContent = '';
@@ -252,14 +251,14 @@ function calcCostKip() {
   }
 }
 
-// Cost price LAK → THB (reverse)
+// ພິມຕົ້ນທຶນເປັນກີບ: ເຫດຜົນດຽວກັນກັບລາຄາຂາຍ
 function calcThbFromCostKip() {
   const kip = parseFloat(document.getElementById('cost_price').value) || 0;
   if (kip > 0 && costRate > 0) {
     const thb = (kip / costRate).toFixed(2);
-    document.getElementById('cost_price_thb').value = thb;
+    document.getElementById('cost_price_thb').value = '';
     document.getElementById('costCalcResult').textContent =
-      `${kip.toLocaleString()} ÷ ${costRate} = ฿${thb}`;
+      `≈ ฿${thb}`;
   } else {
     document.getElementById('cost_price_thb').value = '';
     document.getElementById('costCalcResult').textContent = '';
