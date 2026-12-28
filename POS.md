@@ -344,6 +344,9 @@ net_salary     = max(0, net_salary)
 - ໃບບິນ A5 (Jinja2 → print dialog)
 - ຍົກເລີກໃບ (void) — stock ກັບຄືນ, ຕັດຈາກລາຍຮັບ
 
+### ຜູກສະຕັອກ (ຂາຍສິນຄ້າດຽວຫຼາຍຮູບແບບ)
+`products.base_id` + `pack_qty`: 1 ໜ່ວຍຂອງຮູບແບບນີ້ = `pack_qty` ໜ່ວຍຂອງສິນຄ້າຫຼັກ. ສະຕັອກ ແລະ ງວດ FIFO ຢູ່ທີ່ສິນຄ້າຫຼັກ; `stock_qty` ແລະ `cost_price` ຂອງຮູບແບບຄິດໃຫ້ເອງໃນ `_follow_base_stock()` (`models.py`).
+
 ### ພັກບິນ
 ບິນທີ່ລໍລູກຄ້າຈ່າຍເກັບໃນ `localStorage.heldBills` ຂອງເຄື່ອງຂາຍ. ບໍ່ຕັດ stock ແລະ ບໍ່ສົ່ງຂຶ້ນ server ຈົນກວ່າຈະຢືນຢັນການຈ່າຍ.
 

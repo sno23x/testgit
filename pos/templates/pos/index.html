@@ -622,7 +622,7 @@ function renderResults(products) {
     const pic = `<div class="p-pic">${src ? `<img src="${esc(src)}" alt="" loading="lazy"/>` : PIC}</div>`;
     const name = `<div class="p-name" title="${esc(p.name)}">${esc(p.name)}</div>`;
     const price = `<div class="p-price">${Number(p.sell_price).toLocaleString()}${p.price_thb > 0 ? ` <small>฿${Number(p.price_thb).toLocaleString()}</small>` : ''}</div>`;
-    const level = p.stock_qty <= 0 ? 'out' : p.stock_qty <= 5 ? 'low' : '';
+    const level = p.stock_qty <= 0 ? 'out' : p.stock_qty * (p.pack_qty || 1) <= 5 ? 'low' : '';
     const stock = `<div class="p-stock ${level}">${level === 'out' ? 'ສິນຄ້າໝົດ' : `ເຫຼືອ ${fmtQty(p.stock_qty)} ${esc(p.unit)}`}</div>`;
     const step = inCart ? `<div class="stepper">
         <button class="step-btn" aria-label="ຫຼຸດ" onclick="event.stopPropagation();stepCart(${p.id},-1)">−</button>

@@ -116,7 +116,11 @@ const Offline = (() => {
     if (data) {
       for (const i of payload.items) {
         const p = data.products.find(x => x.id === i.product_id);
-        if (p) p.stock_qty = Math.max(0, p.stock_qty - i.qty * (p.unit === 'ໂຕນ' ? 20 : 1));
+        if (!p) continue;
+        // ຄືກັບ stock.py: ສິນຄ້າທີ່ຜູກສະຕັອກ ຕັດຈາກສິນຄ້າຫຼັກ
+        const base = data.products.find(x => x.id === p.base_id) || p, per = base.unit === 'ໂຕນ' ? 20 : 1;
+        base.stock_qty = Math.max(0, base.stock_qty - i.qty * per * (base === p ? 1 : p.pack_qty));
+        for (const v of data.products) if (v.base_id === base.id) v.stock_qty = base.stock_qty / v.pack_qty;
       }
       await run('kv', 'readwrite', s => s.put(data, 'data'));
     }

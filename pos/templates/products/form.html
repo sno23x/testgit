@@ -71,8 +71,38 @@
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ຈໍານວນ (Stock)</label>
-              <input type="number" name="stock_qty" class="form-control" step="0.01" min="0"
+              <input type="number" name="stock_qty" id="stockInput" class="form-control" step="0.01" min="0"
                      value="{{ product.stock_qty if product else 0 }}"/>
+            </div>
+
+            <!-- ຜູກສະຕັອກ -->
+            <div class="col-12">
+              {% if product and product.variants %}
+              <div class="form-text"><i class="bi bi-link-45deg"></i> ສິນຄ້າທີ່ໃຊ້ສະຕັອກນີ້ຮ່ວມກັນ:
+                {% for v in product.variants if v.active %}<a href="{{ url_for('products.edit_product', pid=v.id) }}">{{ v.name }}</a> (1 {{ v.unit }} = {{ '%g' % v.pack_qty }} {{ product.unit }}){{ ', ' if not loop.last }}{% endfor %}</div>
+              {% else %}
+              <details class="border rounded p-2" {{ 'open' if product and product.base_id }}>
+                <summary class="fw-semibold">ໃຊ້ສະຕັອກຮ່ວມກັບສິນຄ້າອື່ນ</summary>
+                <div class="row g-2 mt-1">
+                  <div class="col-sm-7">
+                    <label class="form-label small mb-1" for="baseName">ສິນຄ້າຫຼັກ (ອັນທີ່ນັບສະຕັອກ)</label>
+                    <input type="text" id="baseName" class="form-control" list="baseList" autocomplete="off" placeholder="ພິມຊື່ເພື່ອຄົ້ນຫາ"
+                           value="{{ product.base.name if product and product.base_id }}" oninput="linkChanged()"/>
+                    <datalist id="baseList">{% for b in bases %}<option value="{{ b.name }}" data-id="{{ b.id }}" data-unit="{{ b.unit }}" data-stock="{{ b.stock_qty }}" data-cost="{{ b.cost_price or 0 }}"></option>{% endfor %}</datalist>
+                    <input type="hidden" name="base_id" id="baseId"/>
+                  </div>
+                  <div class="col-sm-5">
+                    <label class="form-label small mb-1" for="packQty">1 <span id="packUnit"></span> =</label>
+                    <div class="input-group">
+                      <input type="number" name="pack_qty" id="packQty" class="form-control" min="0.0001" step="any"
+                             value="{{ '%g' % product.pack_qty if product and product.pack_qty else 20 }}" oninput="linkChanged()"/>
+                      <span class="input-group-text" id="baseUnit">–</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-text" id="linkInfo">ຂາຍອັນໃດກໍ່ຕັດສະຕັອກບ່ອນດຽວກັນ. ຕົວຢ່າງ: 1 ໂຕນ = 20 ສອບ.</div>
+              </details>
+              {% endif %}
             </div>
 
             <!-- Cost price -->
@@ -238,7 +268,29 @@ function calcThbFromCostKip() {
 
 window.addEventListener('load', () => { calcKip(); calcCostKip(); });
 
-function setUnit(u) { document.getElementById('unitInput').value = u; }
+function setUnit(u) { document.getElementById('unitInput').value = u; linkChanged(); }
+
+// ─── ຜູກສະຕັອກ: ຈຳນວນ ແລະ ຕົ້ນທຶນຄິດຈາກສິນຄ້າຫຼັກ ───
+function linkChanged() {
+  const nameEl = document.getElementById('baseName');
+  if (!nameEl) return;
+  const el = id => document.getElementById(id), name = nameEl.value.trim();
+  const base = [...document.querySelectorAll('#baseList option')].find(o => o.value === name);
+  nameEl.setCustomValidity(name && !base ? 'ບໍ່ພົບສິນຄ້າຫຼັກຊື່ນີ້ ກະລຸນາເລືອກຈາກລາຍການ' : '');
+  el('baseId').value = base ? base.dataset.id : '';
+  el('packUnit').textContent = el('unitInput').value;
+  el('baseUnit').textContent = base ? base.dataset.unit : '–';
+  for (const id of ['stockInput', 'cost_price', 'cost_price_thb']) el(id).disabled = !!base;
+  const pack = parseFloat(el('packQty').value);
+  if (!base || !(pack > 0)) return;
+  const stock = base.dataset.stock / pack, cost = base.dataset.cost * pack, f = v => v.toLocaleString('en', { maximumFractionDigits: 2 });
+  el('stockInput').value = +stock.toFixed(2);
+  el('cost_price').value = Math.round(cost);
+  el('cost_price_thb').value = (cost / costRate).toFixed(2);
+  el('linkInfo').textContent = `ສະຕັອກ ${f(+base.dataset.stock)} ${base.dataset.unit} ÷ ${f(pack)} = ${f(stock)} ${el('unitInput').value}`;
+}
+document.getElementById('unitInput').addEventListener('input', linkChanged);
+window.addEventListener('load', linkChanged);
 
 // ຫຍໍ້ຮູບໃນເຄື່ອງກ່ອນອັບໂຫຼດ: ດ້ານຍາວບໍ່ເກີນ 800px
 async function previewImg(input) {

@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required
 from werkzeug.utils import secure_filename
 from models import db, Product, Category, Setting, round_price
-from stock import sync_lots, change_cost
+from stock import sync_lots, change_cost, link
 
 ALLOWED_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
@@ -46,6 +46,25 @@ def _compute_cost_price(cost_thb, cost_lak_manual):
 products_bp = Blueprint("products", __name__)
 
 
+def _read_link(product=None):
+    """ອ່ານການຜູກສະຕັອກຈາກຟອມ → (base_id, pack_qty, ຂໍ້ຜິດພາດ)"""
+    base = Product.query.get(request.form.get("base_id", type=int) or 0)
+    if not base:
+        return None, None, None
+    pack = request.form.get("pack_qty", type=float) or 0
+    if pack <= 0:
+        return None, None, "ກະລຸນາໃສ່ວ່າ 1 ໜ່ວຍເທົ່າກັບຈັກໜ່ວຍຂອງສິນຄ້າຫຼັກ"
+    if base.base_id or (product and (product.id == base.id or product.variants)):
+        return None, None, "ຜູກໄດ້ສະເພາະກັບສິນຄ້າຫຼັກທີ່ມີສະຕັອກຂອງຕົນເອງ"
+    return base.id, pack, None
+
+
+def _bases(product=None):
+    """ສິນຄ້າຫຼັກທີ່ເລືອກຜູກໄດ້"""
+    q = Product.query.filter(Product.active == True, Product.base_id.is_(None))
+    return q.filter(Product.id != (product.id if product else 0)).order_by(Product.name).all()
+
+
 @products_bp.route("/")
 @login_required
 def list_products():
@@ -61,7 +80,7 @@ def list_products():
     if stock_filter == "out":
         query = query.filter(Product.stock_qty <= 0)
     elif stock_filter == "low":
-        query = query.filter(Product.stock_qty > 0, Product.stock_qty <= 5)
+        query = query.filter(Product.stock_qty > 0, Product.stock_qty * db.func.coalesce(Product.pack_qty, 1) <= 5)
     pagination = query.order_by(Product.stock_qty, Product.name).paginate(page=page, per_page=50, error_out=False)
     categories = Category.query.order_by(Category.name).all()
     return render_template("products/list.html",
@@ -80,9 +99,13 @@ def add_product():
         dup = Product.query.filter(Product.active == True, Product.name.ilike(name)).first()
         if dup:
             flash(f"ຊື່ສິນຄ້າ '{name}' ມີຢູ່ແລ້ວ (ລະຫັດ: {dup.code})", "danger")
-            return render_template("products/form.html", product=None, categories=categories, rate=rate,
+            return render_template("products/form.html", product=None, bases=_bases(), categories=categories, rate=rate,
                                    back_q=request.form.get("back_q",""), back_cat=request.form.get("back_cat",""),
                                    cost_thb_rate=COST_THB_RATE)
+        base_id, pack_qty, err = _read_link()
+        if err:
+            flash(err, "danger")
+            return redirect(url_for("products.add_product"))
         code = request.form.get("code", "").strip()
         if not code:
             last = Product.query.order_by(Product.id.desc()).first()
@@ -105,6 +128,7 @@ def add_product():
             image=_save_image(request.files.get("image")),
         )
         db.session.add(p)
+        link(p, base_id, pack_qty)
         db.session.commit()
         flash("ເພີ່ມສິນຄ້າສໍາເລັດ", "success")
         back_q = request.form.get("back_q", "")
@@ -112,7 +136,7 @@ def add_product():
         return redirect(url_for("products.list_products", q=back_q or None, cat=back_cat or None))
     back_q = request.args.get("back_q", "")
     back_cat = request.args.get("back_cat", "")
-    return render_template("products/form.html", product=None, categories=categories, rate=rate,
+    return render_template("products/form.html", product=None, bases=_bases(), categories=categories, rate=rate,
                            back_q=back_q, back_cat=back_cat, cost_thb_rate=COST_THB_RATE)
 
 
@@ -127,18 +151,31 @@ def edit_product(pid):
         dup = Product.query.filter(Product.active == True, Product.name.ilike(new_name), Product.id != p.id).first()
         if dup:
             flash(f"ຊື່ສິນຄ້າ '{new_name}' ມີຢູ່ແລ້ວ (ລະຫັດ: {dup.code})", "danger")
-            return render_template("products/form.html", product=p, categories=categories, rate=rate,
+            return render_template("products/form.html", product=p, bases=_bases(p), categories=categories, rate=rate,
                                    back_q=request.form.get("back_q",""), back_cat=request.form.get("back_cat",""),
                                    cost_thb_rate=COST_THB_RATE)
+        base_id, pack_qty, err = _read_link(p)
+        if err:
+            flash(err, "danger")
+            return redirect(url_for("products.edit_product", pid=pid))
         p.code = request.form.get("code", p.code).strip()
         p.name = new_name
         p.unit = request.form.get("unit", p.unit).strip()
-        sync_lots(p)
-        old_cost, old_stock = p.cost_price, p.stock_qty
-        p.cost_price = _compute_cost_price(
-            request.form.get("cost_price_thb"), request.form.get("cost_price")
-        )
-        p.stock_qty = float(request.form.get("stock_qty", 0) or 0)
+        if base_id:
+            link(p, base_id, pack_qty)  # ຈຳນວນ ແລະ ຕົ້ນທຶນມາຈາກສິນຄ້າຫຼັກ
+        else:
+            if p.base_id:
+                link(p, None, None)
+                p.stock_qty = 0
+            sync_lots(p)
+            old_cost, old_stock = p.cost_price, p.stock_qty
+            p.cost_price = _compute_cost_price(
+                request.form.get("cost_price_thb"), request.form.get("cost_price")
+            )
+            p.stock_qty = float(request.form.get("stock_qty", 0) or 0)
+            if p.stock_qty <= old_stock:
+                change_cost(p, old_cost)
+            sync_lots(p)
         p.category_id = int(request.form.get("category_id")) if request.form.get("category_id") else None
         sell_price, price_thb = _compute_sell_price(
             request.form.get("price_thb"), request.form.get("sell_price")
@@ -147,9 +184,6 @@ def edit_product(pid):
         p.sell_price = sell_price
         new_img = _save_image(request.files.get("image"), p.image or "")
         p.image = new_img
-        if p.stock_qty <= old_stock:
-            change_cost(p, old_cost)
-        sync_lots(p)
         db.session.commit()
         flash("ແກ້ໄຂສໍາເລັດ", "success")
         back_q = request.form.get("back_q", "")
@@ -157,7 +191,7 @@ def edit_product(pid):
         return redirect(url_for("products.list_products", q=back_q or None, cat=back_cat or None))
     back_q = request.args.get("back_q", "")
     back_cat = request.args.get("back_cat", "")
-    return render_template("products/form.html", product=p, categories=categories, rate=rate,
+    return render_template("products/form.html", product=p, bases=_bases(p), categories=categories, rate=rate,
                            back_q=back_q, back_cat=back_cat, cost_thb_rate=COST_THB_RATE)
 
 
@@ -177,6 +211,8 @@ def clone_product(pid):
         stock_qty=0,
         category_id=src.category_id,
         image=src.image,
+        base_id=src.base_id,
+        pack_qty=src.pack_qty,
     )
     db.session.add(clone)
     db.session.commit()

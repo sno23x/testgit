@@ -292,6 +292,8 @@ def run_migrations(app):
             "ALTER TABLE expenses ADD COLUMN employee_id INTEGER",
             "ALTER TABLE customers ADD COLUMN total_debt_thb REAL DEFAULT 0",
             "ALTER TABLE debt_payments ADD COLUMN currency VARCHAR(5) DEFAULT 'LAK'",
+            "ALTER TABLE products ADD COLUMN base_id INTEGER REFERENCES products(id)",
+            "ALTER TABLE products ADD COLUMN pack_qty FLOAT",
             "ALTER TABLE sale_items ADD COLUMN cost_total FLOAT",
             "ALTER TABLE sale_items ADD COLUMN cost_lots TEXT",
             "ALTER TABLE sales ADD COLUMN client_uid VARCHAR(40)",

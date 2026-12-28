@@ -112,14 +112,14 @@
       </thead>
       <tbody>
         {% for p in products %}
-        {% set stock_cls = 'stock-out' if p.stock_qty <= 0 else ('stock-low' if p.stock_qty <= 5 else 'stock-ok') %}
+        {% set stock_cls = 'stock-out' if p.stock_qty <= 0 else ('stock-low' if p.stock_qty * (p.pack_qty or 1) <= 5 else 'stock-ok') %}
         <tr>
           <td class="ps-3">
             <input type="checkbox" class="form-check-input row-check" value="{{ p.id }}"
                    onchange="updateBulkBar()"/>
           </td>
           <td class="col-hide-mobile"><code class="small">{{ p.code }}</code></td>
-          <td class="fw-semibold">{{ p.name }}</td>
+          <td class="fw-semibold">{{ p.name }}{% if p.base_id %}<div class="small fw-normal text-muted"><i class="bi bi-link-45deg"></i> ໃຊ້ສະຕັອກ {{ p.base.name }} (1 {{ p.unit }} = {{ '%g' % p.pack_qty }} {{ p.base.unit }})</div>{% endif %}</td>
           <td class="col-hide-mobile">
             <span class="badge tone-main">
               {{ p.category.name if p.category else '-' }}
@@ -137,7 +137,7 @@
           </td>
           <td class="text-end">
             <span class="stock-badge {{ stock_cls }}">
-              {{ "{:,.0f}".format(p.stock_qty) }}
+              {{ "{:,.2f}".format(p.stock_qty).rstrip('0').rstrip('.') }}
             </span>
           </td>
           <td class="pe-3">

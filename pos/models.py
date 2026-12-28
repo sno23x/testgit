@@ -58,6 +58,10 @@ class Product(db.Model):
     category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=True)
     active = db.Column(db.Boolean, default=True)
     image = db.Column(db.String(200), default="")  # filename in uploads/products/
+    # ຮູບແບບຂາຍທີ່ໃຊ້ສະຕັອກຂອງສິນຄ້າອື່ນ: 1 ໜ່ວຍນີ້ = pack_qty ໜ່ວຍຂອງສິນຄ້າຫຼັກ
+    base_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=True)
+    pack_qty = db.Column(db.Float, nullable=True)
+    base = db.relationship("Product", remote_side=[id], backref="variants")
 
     def to_dict(self):
         return {
@@ -69,7 +73,25 @@ class Product(db.Model):
             "price_thb": self.price_thb or 0,
             "stock_qty": self.stock_qty,
             "image": self.image or "",
+            "base_id": self.base_id,
+            "pack_qty": self.pack_qty,
         }
+
+
+@db.event.listens_for(db.session, "before_flush")
+def _follow_base_stock(session, *_):
+    """ສິນຄ້າທີ່ຜູກສະຕັອກ: ຈຳນວນ ແລະ ຕົ້ນທຶນຄິດຈາກສິນຄ້າຫຼັກສະເໝີ ບໍ່ວ່າຈະປ່ຽນຈາກໜ້າໃດ"""
+    touched = [o for o in (*session.new, *session.dirty) if isinstance(o, Product)]
+    if not touched:
+        return
+    with session.no_autoflush:
+        ids = {p.base_id or p.id for p in touched} - {None}
+        linked = set(session.query(Product).filter(Product.base_id.in_(ids))) | set(touched)
+        for p in linked:
+            if p.base_id:
+                base = session.get(Product, p.base_id)
+                p.stock_qty = round((base.stock_qty or 0) / p.pack_qty, 6)
+                p.cost_price = round((base.cost_price or 0) * p.pack_qty, 6)
 
 
 class Customer(db.Model):

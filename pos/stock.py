@@ -9,6 +9,13 @@ from models import db, StockLot
 EPS = 1e-6
 
 
+def _stock_of(product):
+    """ສິນຄ້າທີ່ຖືສະຕັອກແທ້ ແລະ ຈຳນວນສະຕັອກຕໍ່ການຂາຍ 1 ໜ່ວຍ"""
+    if product.base_id:
+        return product.base, product.pack_qty * _per_unit(product.base)
+    return product, _per_unit(product)
+
+
 def _per_unit(product):
     """ຂາຍ 1 ໂຕນ ຕັດ stock 20, ໜ່ວຍອື່ນຕັດ 1"""
     return 20 if product.unit == "ໂຕນ" else 1
@@ -45,6 +52,8 @@ def sync_lots(product):
 
 
 def receive(product, qty, cost):
+    if product.base_id:  # ຮັບເຂົ້າເປັນໂຕນ → ບວກໃສ່ສິນຄ້າຫຼັກເປັນສອບ
+        product, qty, cost = product.base, qty * product.pack_qty, cost / product.pack_qty
     sync_lots(product)
     product.stock_qty += qty
     if cost > 0:
@@ -54,8 +63,9 @@ def receive(product, qty, cost):
 
 def sell(item, product):
     """ຕັດ stock ແລະ ບັນທຶກຕົ້ນທຶນໃສ່ລາຍການຂາຍ"""
+    product, per = _stock_of(product)
     sync_lots(product)
-    n = item.qty * _per_unit(product)
+    n = item.qty * per
     used = _take(product, n)
     product.stock_qty = max(0, product.stock_qty - n)
     item.cost_total = sum(q * c for _, q, c in used) / _per_unit(product)
@@ -64,12 +74,13 @@ def sell(item, product):
 
 def unsell(item):
     """ຍົກເລີກບິນ: ສິນຄ້າກັບຄືນງວດເດີມ"""
-    product = item.product
+    product, per = _stock_of(item.product)
     sync_lots(product)
     for lot_id, n, _ in json.loads(item.cost_lots or "[]"):
-        if lot_id:
-            db.session.get(StockLot, lot_id).qty_left += n
-    product.stock_qty += item.qty * _per_unit(product)
+        lot = lot_id and db.session.get(StockLot, lot_id)
+        if lot and lot.product_id == product.id:  # ຂາຍກ່ອນຜູກສະຕັອກ: ໃຊ້ຕົ້ນທຶນປັດຈຸບັນ
+            lot.qty_left += n
+    product.stock_qty += item.qty * per
     sync_lots(product)
 
 
@@ -78,3 +89,12 @@ def change_cost(product, old_cost):
     for lot in _lots(product):
         if lot.cost_price == old_cost:
             lot.cost_price = product.cost_price
+
+
+def link(product, base_id, pack_qty):
+    """ໃຊ້ສະຕັອກຮ່ວມກັບສິນຄ້າຫຼັກ (base_id=None ເພື່ອຍົກເລີກ). ສະຕັອກຂອງຕົນເອງທີ່ມີຢູ່ກ່ອນບໍ່ນັບອີກ"""
+    if base_id and not product.base_id and product.id:
+        for lot in _lots(product):
+            lot.qty_left = 0
+    product.base_id, product.pack_qty = base_id, pack_qty
+    db.session.flush()

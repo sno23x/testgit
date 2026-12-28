@@ -185,7 +185,7 @@ def dashboard():
         month_split=[sum(s.total for s in month_sales if s.payment_type == t) for t in ("cash", "transfer", "debt")],
         debtors=debtors, debt_total=sum(o["total"] for o in debtors),
         recent_sales=[(s, s.created_at + lao) for s in recent],
-        low_stock=Product.query.filter(Product.stock_qty <= 5, Product.active == True).order_by(Product.stock_qty).all(),
+        low_stock=Product.query.filter(Product.stock_qty <= 5, Product.active == True, Product.base_id.is_(None)).order_by(Product.stock_qty).all(),
         top_products=sorted(top.items(), key=lambda p: -p[1])[:5],
         advances=advances)
 
