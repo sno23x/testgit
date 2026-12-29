@@ -67,7 +67,7 @@
       background: #fff;
       box-shadow: 0 2px 16px rgba(0,0,0,0.18);
       /* A5 default */
-      width: 148mm; min-height: 210mm;
+      width: 148mm; min-height: 209.5mm;  /* ໜ້ອຍກວ່າ 210 ເພື່ອບໍ່ໃຫ້ຂຶ້ນໜ້າທີ 2 */
       padding: 8mm 14mm 8mm 14mm;
       display: flex; flex-direction: column;
     }
@@ -125,12 +125,12 @@
     .cust-label { font-weight: 600; white-space: nowrap; }
     .cust-row .divider { color: #ffffff; }
 
-    table.items { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 8.5pt; }
+    table.items { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 8.5pt; line-height: 1.35; }
     table.items thead tr { border-bottom: 2px solid #000000; }
-    table.items thead th { padding: 1mm 1mm; font-weight: 700; text-align: center; }
+    table.items thead th { white-space: nowrap; padding: 1mm 0.5mm; font-weight: 700; text-align: center; }
     table.items th.left, table.items td.left { text-align: left; }
     table.items th.right, table.items td.right { text-align: right; }
-    table.items tbody td { padding: 1mm 1mm; vertical-align: middle; }
+    table.items tbody td { padding: 0.55mm 1mm; vertical-align: middle; }
     table.items tbody tr.empty td { color: #ccc; }
     table.items tbody tr:last-child { border-bottom: 1.5px solid #000; }
 
@@ -149,7 +149,7 @@
     /* sig-row must be a direct child of .page for margin-top: auto to work */
     .sig-row {
       display: flex; justify-content: space-between;
-      margin-top: auto; padding-top: 8mm;
+      margin-top: auto; padding-top: 4mm;
     }
     .sig-box { text-align: center; flex: 1; }
     .sig-line { border-bottom: 1px solid #555; height: 12mm; margin: 0 12mm 1mm 12mm; }
@@ -239,6 +239,6 @@
 
 <script>const SHOP = {{ shop | tojson }}, BILL = {{ bill | tojson }};</script>
 <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
-<script src="{{ url_for('static', filename='js/receipt.js') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt.js', v='2') }}"></script>
 </body>
 </html>

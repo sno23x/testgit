@@ -21,7 +21,7 @@ function receiptHtml(b, shop) {
     <div class="header-right a5-only">
       ${shop.qr ? `<img class="qr" src="${esc(shop.qr)}" alt="QR"/>` : '<div class="qr-placeholder">QR<br/>ຮ້ານ</div>'}
       <div class="date-line">ວັນທີ ${esc(b.time.slice(0, 10))}</div>
-      ${c ? `<div class="date-line">ID: CID${String(c.id).padStart(3, '0')}</div>` : ''}
+      ${c && c.code ? `<div class="date-line">ID: ${esc(c.code)}</div>` : ''}
     </div>
   </div>
   <div class="th-only th-meta th-flex"><span>${esc(b.time)}</span><span style="font-weight:700;">${esc(b.sale_no)}</span></div>
@@ -40,8 +40,8 @@ function receiptHtml(b, shop) {
 
   <table class="items a5-only">
     <thead><tr>
-      <th style="width:9mm;">ລ/ດ</th><th style="width:16mm;">ລະຫັດ</th><th class="left" style="padding-left:4mm;">ຊື່ສິນຄ້າ</th>
-      <th style="width:12mm;">ຈ/ນ</th><th style="width:14mm;">ໜ່ວຍ</th><th style="width:22mm;">ລາຄາ</th><th style="width:22mm;">ເປັນເງິນ</th>
+      <th style="width:7mm;">ລ/ດ</th><th style="width:14mm;">ລະຫັດ</th><th class="left" style="padding-left:4mm;">ຊື່ສິນຄ້າ</th>
+      <th style="width:10mm;">ຈ/ນ</th><th style="width:12mm;">ໜ່ວຍ</th><th style="width:19mm;">ລາຄາ</th><th style="width:21mm;">ເປັນເງິນ</th>
     </tr></thead>
     <tbody>
       ${b.items.map((i, n) => `<tr>
@@ -103,6 +103,9 @@ function doPrint(fmt) {
   if (!b) { page.textContent = 'ບໍ່ພົບບິນນີ້ໃນເຄື່ອງ. ບິນອາດສົ່ງຂຶ້ນ server ແລ້ວ, ໃຫ້ເບິ່ງໃນໜ້າລາຍງານ.'; return; }
   document.title = 'ໃບບິນ ' + b.sale_no;
   page.innerHTML = receiptHtml(b, SHOP);
-  await Promise.all([...page.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  await Promise.all([document.fonts.ready, ...[...page.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]);
+  // A5: ຖ້າສູງເກີນ 1 ໜ້າ ໃຫ້ຕັດແຖວເປົ່າທ້າຍຕາຕະລາງອອກ
+  const tall = () => page.offsetHeight > 209.9 * 96 / 25.4;
+  while (tall() && page.querySelector('tr.empty')) [...page.querySelectorAll('tr.empty')].pop().remove();
   if (SHOP.auto_print) setTimeout(() => doPrint('a5'), 400);
 })();

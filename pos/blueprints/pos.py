@@ -287,7 +287,7 @@ def offline_data():
                      for p in Product.query.filter_by(active=True).order_by(Product.name)],
         "popular": top(func.sum(SaleItem.qty)),
         "recent": top(func.max(Sale.created_at)),
-        "customers": [{"id": c.id, "name": c.name, "phone": c.phone or "", "address": c.address or "",
+        "customers": [{"id": c.id, "code": c.cust_code or "", "name": c.name, "phone": c.phone or "", "address": c.address or "",
                        "debt": c.total_debt or 0, "map_url": c.map_url or ""}
                       for c in Customer.query.order_by(Customer.name)],
     })
@@ -444,7 +444,7 @@ def _receipt_page(sale, currency="LAK", is_copy=False):
     bill = sale and {
         "id": sale.id, "sale_no": sale.sale_no, "time": _lao(sale.created_at),
         "customer": sale.customer and {
-            "id": sale.customer.id, "name": sale.customer.name,
+            "code": sale.customer.cust_code, "name": sale.customer.name,
             "phone": sale.customer.phone, "address": sale.customer.address},
         "items": [{"code": i.product.code, "name": i.product.name, "unit": i.product.unit,
                    "qty": i.qty, "price": i.unit_price, "subtotal": i.subtotal} for i in sale.items],
