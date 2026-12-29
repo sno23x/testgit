@@ -97,6 +97,75 @@ function doPrint(fmt) {
   setTimeout(() => window.print(), 80);
 }
 
+// ─── ບັນທຶກໃບບິນເປັນຮູບ JPG: ໃຫ້ browser ແຕ້ມ HTML ຜ່ານ SVG ຕົວໜັງສືລາວຈຶ່ງຖືກຕ້ອງ ແລະ ຄົມ ───
+const asDataUrl = async url => {
+  const blob = await (await fetch(url)).blob();
+  return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+};
+let fontCss;
+async function embeddedFonts() {
+  const url = document.querySelector('link[rel=stylesheet]').href;
+  let css = await (await fetch(url)).text();
+  for (const f of new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m => m[1]))) css = css.replaceAll(f, await asDataUrl(new URL(f, url)));
+  return css;
+}
+
+async function billImage(fmt) {
+  const page = document.getElementById('page'), thermal = fmt === 'thermal';
+  // ວັດຂະໜາດໃນຮູບແບບທີ່ເລືອກ ໂດຍບໍ່ມີແຖວເປົ່າ ແລ້ວປ່ຽນຄືນທັນທີ
+  const was = document.body.className;
+  document.body.className = 'as-image' + (thermal ? ' fmt-thermal' : '');
+  const w = page.offsetWidth, h = page.offsetHeight;
+  const clone = page.cloneNode(true);
+  document.body.className = was;
+
+  for (const i of clone.querySelectorAll('img')) i.src = await asDataUrl(i.src).catch(() => i.remove() || '');
+  fontCss = fontCss || await embeddedFonts().catch(() => '');
+  const body = document.createElementNS('http://www.w3.org/1999/xhtml', 'body');
+  body.className = 'as-image' + (thermal ? ' fmt-thermal' : '');
+  const style = document.createElement('style');
+  style.textContent = fontCss + [...document.querySelectorAll('style:not(#dyn-page)')].map(s => s.textContent).join('\n');
+  body.append(style, clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(body)}</foreignObject></svg>`;
+
+  // ກວ້າງປະມານ 2,300 px. ຈຳກັດຂະໜາດລວມເພາະໂທລະສັບບາງລຸ້ນແຕ້ມຮູບໃຫຍ່ເກີນບໍ່ໄດ້
+  const scale = Math.min(2300 / w, Math.sqrt(16e6 / (w * h)));
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(`width="${w}" height="${h}"`, `width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"`));
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
+  const g = c.getContext('2d');
+  for (let n = 0; n < 2; n++) {                      // Safari ໂຫຼດຕົວໜັງສືບໍ່ທັນໃນເທື່ອທຳອິດ
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    await new Promise(ok => setTimeout(ok, 120));
+  }
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .92));
+}
+
+async function saveImage(fmt, btn) {
+  btn.disabled = true;
+  try {
+    const name = document.title.replace('ໃບບິນ ', 'Bill_') + (fmt === 'thermal' ? '_big' : '') + '.jpg';
+    const file = new File([await billImage(fmt)], name, { type: 'image/jpeg' });
+    // ໂທລະສັບ: ເປີດໜ້າແບ່ງປັນ ເພື່ອສົ່ງເຂົ້າ WhatsApp ໄດ້ເລີຍ. ຄອມ: ດາວໂຫຼດ
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    a.click();
+  } catch (e) {
+    alert('ສ້າງຮູບບໍ່ສຳເລັດ ກະລຸນາລອງໃໝ່');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 (async () => {
   const b = BILL || await Offline.receipt(location.hash.slice(1));
   const page = document.getElementById('page');

@@ -208,6 +208,11 @@
     }
     .th-footer { text-align: center; font-size: 7pt; color: #666; margin-top: 2mm; }
 
+    /* ── ຮູບ JPG: ບໍ່ມີແຖວເປົ່າ ແລະ ສູງພໍດີກັບເນື້ອໃນ ── */
+    body.as-image { background: #fff; }
+    .as-image tr.empty { display: none; }
+    .as-image .page { min-height: 0; flex-shrink: 0; box-shadow: none; }
+
     /* ── Print ── */
     @media print {
       body { background: #fff; }
@@ -224,6 +229,9 @@
   <button id="btn-a5" class="btn-fmt active" onclick="doPrint('a5')">{% include 'icons/printer.svg' %} ພິມ A5</button>
   <button id="btn-th"  class="btn-fmt"        onclick="doPrint('thermal')">{% include 'icons/printer.svg' %} ພິມ Thermal 80mm</button>
   <div class="btn-sep"></div>
+  <button class="btn-fmt" onclick="saveImage('a5', this)">{% include 'icons/download.svg' %} ຮູບ A5</button>
+  <button class="btn-fmt" onclick="saveImage('thermal', this)">{% include 'icons/download.svg' %} ຮູບຕົວໃຫຍ່ (ມືຖື)</button>
+  <div class="btn-sep"></div>
   {% if bill and bill.voided %}
   <span class="btn-voided-tag">{% include 'icons/cross-mark.svg' %} ຍົກເລີກແລ້ວ{% if bill.voided_at %} – {{ bill.voided_at }}{% endif %}</span>
   {% elif bill %}
@@ -239,6 +247,6 @@
 
 <script>const SHOP = {{ shop | tojson }}, BILL = {{ bill | tojson }};</script>
 <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
-<script src="{{ url_for('static', filename='js/receipt.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt.js', v='3') }}"></script>
 </body>
 </html>
