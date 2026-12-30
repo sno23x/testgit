@@ -140,22 +140,24 @@ async function billImage(fmt, as = 'as-image') {
   document.body.className = was;
 
   for (const i of clone.querySelectorAll('img')) i.src = await asDataUrl(i.src).catch(() => i.remove() || '');
+  // ກວ້າງປະມານ 2,300 px. ຈຳກັດຂະໜາດລວມເພາະໂທລະສັບບາງລຸ້ນແຕ້ມຮູບໃຫຍ່ເກີນບໍ່ໄດ້
+  const scale = Math.min(2300 / w, Math.sqrt(16e6 / (w * h))), W = Math.round(w * scale), H = Math.round(h * scale);
   fontCss = fontCss || await embeddedFonts().catch(() => '');
   const body = document.createElementNS('http://www.w3.org/1999/xhtml', 'body');
   body.className = as + (thermal ? ' fmt-thermal' : '');
+  // ຂະຫຍາຍດ້ວຍ zoom ບໍ່ແມ່ນ viewBox: Safari ບໍ່ຂະຫຍາຍ HTML ໃນ SVG ຕາມ viewBox ໃບບິນຈຶ່ງອອກມານ້ອຍຢູ່ມຸມຮູບ
+  body.style.cssText = `width:${w}px;zoom:${scale}`;
   const style = document.createElement('style');
   style.textContent = fontCss + [...document.querySelectorAll('style:not(#dyn-page)')].map(s => s.textContent).join('\n');
   body.append(style, clone);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(body)}</foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(body)}</foreignObject></svg>`;
 
-  // ກວ້າງປະມານ 2,300 px. ຈຳກັດຂະໜາດລວມເພາະໂທລະສັບບາງລຸ້ນແຕ້ມຮູບໃຫຍ່ເກີນບໍ່ໄດ້
-  const scale = Math.min(2300 / w, Math.sqrt(16e6 / (w * h)));
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(`width="${w}" height="${h}"`, `width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"`));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();
   const c = document.createElement('canvas');
-  c.width = Math.round(w * scale);
-  c.height = Math.round(h * scale);
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d');
   for (let n = 0; n < 2; n++) {                      // Safari ໂຫຼດຕົວໜັງສືບໍ່ທັນໃນເທື່ອທຳອິດ
     g.fillStyle = '#fff';
