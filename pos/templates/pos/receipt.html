@@ -209,9 +209,10 @@
     .th-footer { text-align: center; font-size: 7pt; color: #666; margin-top: 2mm; }
 
     /* ── ຮູບ JPG: ບໍ່ມີແຖວເປົ່າ ແລະ ສູງພໍດີກັບເນື້ອໃນ ── */
-    body.as-image { background: #fff; }
+    body.as-image, body.as-page { background: #fff; }
     .as-image tr.empty { display: none; }
-    .as-image .page { min-height: 0; flex-shrink: 0; box-shadow: none; }
+    .as-image .page { min-height: 0; }
+    .as-image .page, .as-page .page { flex-shrink: 0; box-shadow: none; }
 
     /* ── Print ── */
     @media print {
@@ -247,6 +248,6 @@
 
 <script>const SHOP = {{ shop | tojson }}, BILL = {{ bill | tojson }};</script>
 <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
-<script src="{{ url_for('static', filename='js/receipt.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt.js', v='4') }}"></script>
 </body>
 </html>
