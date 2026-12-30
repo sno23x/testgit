@@ -271,6 +271,7 @@ class CashCount(db.Model):
     opening_lak = db.Column(db.Float, default=0)
     opening_thb = db.Column(db.Float, default=0)
     taken_out = db.Column(db.Float, default=0)
+    day_cash = db.Column(db.Float, nullable=True)          # ເງິນສົດຂອງມື້ນັ້ນໃນລະບົບ ຕອນກົດປິດຍອດ
     expected = db.Column(db.Float, nullable=False)         # ຄວນມີໃນລີ້ນຊັກ ທຽບເປັນກີບ
     counted_lak = db.Column(db.Float, default=0)
     counted_thb = db.Column(db.Float, default=0)

@@ -13,7 +13,8 @@
   <div class="col-lg-6">
     {% if closed %}
     <div class="card"><div class="dash-head"><h2>ມື້ນີ້ປິດຍອດແລ້ວ</h2></div>
-      <p class="px-3 mb-3">ຜົນຢູ່ໃນ "ປິດຍອດທີ່ຜ່ານມາ". ຖ້ານັບຜິດ ໃຫ້ admin ຫຼື accountant ປິດຍອດໃໝ່.</p></div>
+      <p class="px-3 mb-3">ຜົນຢູ່ໃນ "ປິດຍອດທີ່ຜ່ານມາ". ຖ້ານັບຜິດ ໃຫ້ admin ຫຼື accountant ປິດຍອດໃໝ່.</p>
+      <p class="px-3 mb-3">ຍັງຂາຍຕໍ່ໄດ້. ບິນລົງວັນທີມື້ນີ້ຄືເກົ່າ, ສ່ວນເງິນສົດຈະນັບໃສ່ການປິດຍອດເທື່ອຕໍ່ໄປ.</p></div>
     {% else %}
     <form method="post" class="card" id="closeForm">
       <div class="dash-head"><h2>ເງິນໃນລີ້ນຊັກ ວັນທີ {{ today.strftime('%d/%m/%Y') }}</h2></div>
@@ -25,6 +26,7 @@
         </div>
         <ul class="dash-list px-0 pt-2 pb-0">
           {% if not blind %}
+          {% if carry|abs >= 1 %}<li><span>{{ '+' if carry > 0 else '−' }} ເງິນສົດຫຼັງປິດຍອດວັນທີ {{ prev.day.strftime('%d/%m') }}<br><span class="dash-lbl">ບໍ່ທັນໄດ້ນັບໃນເທື່ອກ່ອນ</span></span><strong class="num">{{ k(carry|abs) }}</strong></li>{% endif %}
           <li><span>+ ຂາຍເປັນເງິນສົດ<br><span class="dash-lbl">ທອນໃຫ້ລູກຄ້າໄປແລ້ວ {{ k(change) }} (ຫັກຢູ່ໃນຍອດນີ້ແລ້ວ)</span></span><strong class="num">{{ k(got.sales.cash) }}</strong></li>
           <li><span>+ ເງິນສົດຈາກບິນຈັດສົ່ງ</span><strong class="num">{{ k(got.collected.cash) }}</strong></li>
           <li><span>− ຄືນເງິນສົດໃຫ້ລູກຄ້າ</span><strong class="num">{{ k(got.refunded.cash) }}</strong></li>
@@ -62,7 +64,9 @@
         {% for c in counts %}
         <li><span>{{ c.day.strftime('%d/%m/%Y') }} <span class="dash-lbl">{{ (c.created_at + lao).strftime('%H:%M') }} · {{ c.employee.name if c.employee else '-' }}</span>
             <br><span class="dash-lbl">ຄວນມີ {{ k(c.expected) }} · ນັບໄດ້ {{ k(c.expected + c.diff) }}{% if c.taken_out %} · ເອົາອອກ {{ k(c.taken_out) }}{% endif %}{% if c.note %}<br>{{ c.note }}{% endif %}</span></span>
-          <span class="badge {{ 'tone-ok' if c.diff|abs < 1 else 'tone-warn' if c.diff > 0 else 'tone-bad' }}">{% if c.diff|abs < 1 %}ຕົງ{% else %}{{ 'ເກີນ' if c.diff > 0 else 'ຂາດ' }} {{ k(c.diff|abs) }}{% endif %}</span></li>
+          <span class="badge ms-auto {{ 'tone-ok' if c.diff|abs < 1 else 'tone-warn' if c.diff > 0 else 'tone-bad' }}">{% if c.diff|abs < 1 %}ຕົງ{% else %}{{ 'ເກີນ' if c.diff > 0 else 'ຂາດ' }} {{ k(c.diff|abs) }}{% endif %}</span>
+          {% if current_user.is_admin() %}<form method="post" action="{{ url_for('bills.delete_count', cid=c.id) }}" onsubmit="return confirm('ລົບການປິດຍອດວັນທີ {{ c.day.strftime('%d/%m/%Y') }}? ບິນ ແລະ ຍອດຂາຍບໍ່ປ່ຽນ.')">
+            <button class="action-btn btn-del" title="ລົບ" aria-label="ລົບການປິດຍອດ"><i class="bi bi-trash"></i></button></form>{% endif %}</li>
         {% else %}
         <li class="text-muted">ຍັງບໍ່ເຄີຍປິດຍອດ</li>
         {% endfor %}
@@ -76,7 +80,7 @@
 <script>
 const form = document.getElementById('closeForm');
 {% if not blind %}
-const CASH = {{ got.cash }}, RATE = {{ rate }};
+const CASH = {{ got.cash + carry }}, RATE = {{ rate }};
 const show = v => Math.round(v).toLocaleString('en');
 function count() {
   const n = name => parseFloat(form[name].value) || 0;

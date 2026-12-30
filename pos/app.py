@@ -309,6 +309,10 @@ def run_migrations(app):
             "ALTER TABLE sales ADD COLUMN approved_by INTEGER REFERENCES employees(id)",
             "ALTER TABLE sales ADD COLUMN synced_at DATETIME",
             "ALTER TABLE sale_items ADD COLUMN list_price FLOAT",
+            "ALTER TABLE cash_counts ADD COLUMN day_cash FLOAT",
+            # ປິດຍອດກ່ອນມີຊ່ອງນີ້: ຄິດກັບຄືນຈາກຍອດທີ່ຄວນມີ
+            """UPDATE cash_counts SET day_cash = expected - opening_lak - opening_thb * rate + taken_out
+               WHERE day_cash IS NULL""",
             "ALTER TABLE debt_payments ADD COLUMN method VARCHAR(10)",
             "ALTER TABLE debt_payments ADD COLUMN received_by INTEGER REFERENCES employees(id)",
             # ການຊຳລະຜ່ານ Telegram ກ່ອນມີຊ່ອງ method ຂຽນວິທີໄວ້ໃນໝາຍເຫດ

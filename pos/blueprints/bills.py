@@ -192,11 +192,32 @@ def undo_payment(pid):
     return _back(sale.id, f"ຍົກເລີກການຮັບເງິນ {amount:,.0f} ກີບ ແລ້ວ. ບິນກັບໄປຄ້າງຊຳລະ", "success")
 
 
+def _after_close(today):
+    """(ການປິດຍອດມື້ກ່ອນ, ເງິນສົດທີ່ເຂົ້າ-ອອກຫຼັງຈາກນັ້ນ): ຂາຍຫຼັງປິດຍອດ, ບິນ offline ທີ່ສົ່ງມາຊ້າ ຫຼື ຍົກເລີກພາຍຫຼັງ.
+    ເງິນນີ້ຍັງຢູ່ໃນລີ້ນຊັກ ແຕ່ບໍ່ຢູ່ໃນຍອດທີ່ປິດໄປແລ້ວ ຈຶ່ງນັບໃສ່ການປິດຍອດເທື່ອນີ້"""
+    prev = CashCount.query.filter(CashCount.day < today).order_by(CashCount.day.desc(), CashCount.id.desc()).first()
+    return prev, money_in(prev.day, prev.day)["cash"] - prev.day_cash if prev else 0
+
+
+@bills_bp.route("/close-day/<int:cid>/delete", methods=["POST"])
+@login_required
+def delete_count(cid):
+    if not current_user.is_admin():
+        flash("ລົບການປິດຍອດໄດ້ສະເພາະ admin", "danger")
+        return redirect(url_for("bills.close_day"))
+    c = CashCount.query.get_or_404(cid)
+    db.session.delete(c)
+    db.session.commit()
+    flash(f"ລົບການປິດຍອດວັນທີ {c.day.strftime('%d/%m/%Y')} ແລ້ວ. ບິນ ແລະ ຍອດຂາຍບໍ່ປ່ຽນ", "success")
+    return redirect(url_for("bills.close_day"))
+
+
 @bills_bp.route("/close-day", methods=["GET", "POST"])
 @login_required
 def close_day():
     today, rate = _today(), _rate()
     got = money_in(today, today)
+    prev, carry = _after_close(today)
     # Cashier ນັບກ່ອນຈຶ່ງເຫັນຍອດ ແລະ ປິດໄດ້ມື້ລະເທື່ອ, ບໍ່ດັ່ງນັ້ນແກ້ໃຫ້ຕົງພາຍຫຼັງໄດ້
     blind = not current_user.is_accountant()
     closed = blind and CashCount.query.filter_by(day=today).first() is not None
@@ -215,7 +236,8 @@ def close_day():
         if c.taken_out and not c.note:
             flash("ເອົາເງິນອອກຈາກລີ້ນຊັກ ຕ້ອງໃສ່ເຫດຜົນ", "danger")
             return redirect(url_for("bills.close_day"))
-        c.expected = c.opening_lak + c.opening_thb * rate + got["cash"] - c.taken_out
+        c.expected = c.opening_lak + c.opening_thb * rate + carry + got["cash"] - c.taken_out
+        c.day_cash = got["cash"]
         db.session.add(c)
         db.session.commit()
         flash("ປິດຍອດແລ້ວ: " + ("ເງິນຕົງກັບລະບົບ" if abs(c.diff) < 1 else
@@ -230,4 +252,5 @@ def close_day():
     quota = float(Setting.get("cashback_daily_quota", "0") or 0)
     opening = quota if quota and not (last and last.day == today) else last.opening_lak if last else 0
     return render_template("bills/close_day.html", got=got, rate=rate, today=today, counts=counts, last=last,
-                           opening=opening, change=change_given(today), spent=spent, blind=blind, closed=closed, lao=LAO)
+                           opening=opening, change=change_given(today), spent=spent, blind=blind, closed=closed,
+                           prev=prev, carry=carry, lao=LAO)
