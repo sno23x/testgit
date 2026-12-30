@@ -11,8 +11,14 @@
   <section class="dash-hero">
     <div>
       <div>ຮັບເງິນວັນນີ້</div>
-      <div class="dash-big num">{{ n(received_today) }} <small>ກີບ</small></div>
+      <div class="dash-big num">{{ n(received.total) }} <small>ກີບ</small></div>
       <div class="dash-pill num">ມື້ວານ {{ n(received_yesterday) }}</div>
+      <div class="dash-mini">
+        <span>ເງິນສົດ<b class="num">{{ n(received.cash) }}</b></span>
+        <span>ໂອນເງິນ<b class="num">{{ n(received.transfer) }}</b></span>
+        {% if received.other %}<span>ບໍ່ລະບຸວິທີ<b class="num">{{ n(received.other) }}</b></span>{% endif %}
+      </div>
+      {% if received.delivery %}<div class="mt-2">ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ <b class="num">{{ n(received.delivery) }}</b></div>{% endif %}
       <div class="dash-mini">
         <span>ບິນວັນນີ້<b>{{ bills_today }}</b></span>
         <span>ຈັດສົ່ງວັນນີ້<b class="num">{{ n(debt_today) }}</b></span>
@@ -43,7 +49,7 @@
     </section>
 
     <!-- ວິທີຊຳລະເດືອນນີ້ -->
-    {% set parts = ['ເງິນສົດ', 'ໂອນເງິນ', 'ຈັດສົ່ງ (ຄ້າງຊຳລະ)'] %}
+    {% set parts = ['ເງິນສົດ', 'ໂອນເງິນ', 'ຈັດສົ່ງ'] %}
     <section class="card">
       <div class="dash-head"><h2>ຍອດຂາຍເດືອນນີ້</h2>{% if current_user.is_accountant() %}<a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a>{% endif %}</div>
       <div class="px-3 dash-num num">{{ n(month_split|sum) }} <small>ກີບ</small></div>
@@ -106,7 +112,7 @@
           <span><a href="{{ url_for('pos.receipt', sale_id=s.id) }}" target="_blank">{{ s.sale_no }}</a>
             <br><span class="dash-lbl">{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }} · {{ at.strftime('%d/%m %H:%M') }}</span></span>
           <span class="text-end"><strong class="num">{{ n(s.total) }}</strong>
-            <br><span class="badge {{ {'cash': 'tone-ok', 'transfer': 'tone-info'}.get(s.payment_type, 'tone-warn') }}">{{ {'cash': 'ເງິນສົດ', 'transfer': 'ໂອນເງິນ'}.get(s.payment_type, 'ຈັດສົ່ງ') }}</span></span>
+            <br><span class="badge {{ s.pay_badge[1] }}">{{ s.pay_badge[0] }}</span></span>
         </li>
         {% else %}
         <li class="text-muted">ຍັງບໍ່ມີບິນ</li>

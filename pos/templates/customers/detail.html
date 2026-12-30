@@ -36,9 +36,7 @@
               <td><a href="{{ url_for('pos.receipt', sale_id=s.id) }}" target="_blank">{{ s.sale_no }}</a></td>
               <td class="col-hide-mobile">{{ s.created_at.strftime('%d/%m/%Y') }}</td>
               <td>
-                <span class="badge {% if s.payment_type == 'cash' %}bg-success{% elif s.payment_type == 'transfer' %}bg-info{% else %}bg-warning text-dark{% endif %}">
-                  {% if s.payment_type == 'cash' %}ເງິນສົດ{% elif s.payment_type == 'transfer' %}ໂອນເງິນ{% else %}ຄ້າງຊຳລະ{% endif %}
-                </span>
+                <span class="badge {{ s.pay_badge[1] }}">{{ s.pay_badge[0] }}</span>
               </td>
               <td class="text-end">{{ "{:,.0f}".format(s.total) }}</td>
               <td class="text-end {{ 'text-danger' if s.payment_type == 'debt' and s.debt_remaining > 0 }}">

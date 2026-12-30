@@ -403,7 +403,7 @@ textarea.form-control { min-height: 84px; }
 .dash-hero small { font-size: 1rem; font-weight: 400; }
 .dash-big { font-size: 2.7rem; font-weight: 700; line-height: 1.25; }
 .dash-pill { display: inline-block; margin-top: .4rem; padding: .15rem .8rem; border-radius: 99px; background: rgba(0,0,0,.2); }
-.dash-mini { display: flex; gap: 2rem; margin-top: 1.2rem; }
+.dash-mini { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-top: 1.2rem; }
 .dash-mini b { display: block; font-size: 1.35rem; }
 .dash-chart { height: 205px; }
 .dash-lbl { color: var(--muted); }
@@ -449,6 +449,7 @@ textarea.form-control { min-height: 84px; }
 .pos-chips .chip { flex-shrink: 0; min-height: 40px; padding: .35rem .95rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; }
 .pos-chips .chip:hover { border-color: var(--primary); }
 .pos-chips .chip.active { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; }
+.pos-chips .chip-receive { display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; color: var(--primary); font-weight: 600; }
 
 .tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
 .product-tile {
@@ -535,6 +536,12 @@ textarea.form-control { min-height: 84px; }
 .held-chip span { max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .held-btn:hover, .held-chip:hover { border-color: currentColor; }
 
+/* ── ຮັບເງິນຈັດສົ່ງ ── */
+.rc-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 56px; padding: .55rem .25rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; }
+.rc-row:hover { color: var(--primary); }
+.rc-row small { display: block; color: var(--muted); }
+.rc-row strong { white-space: nowrap; }
+
 .pos-view-cart-bar {
   position: fixed;
   left: 10px; right: 10px;
@@ -561,6 +568,7 @@ textarea.form-control { min-height: 84px; }
 @media (max-width: 991.98px) {
   .pos-app { display: block; padding-bottom: 72px; }
   .pos-find { margin-top: -.75rem; padding-top: .75rem; }
+  .chip-receive span { display: none; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .product-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .product-row > :last-child { grid-column: 2 / -1; }

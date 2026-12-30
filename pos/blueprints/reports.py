@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, send_file, redirect, url_
 from flask_login import login_required, current_user
 from sqlalchemy import extract, func
 from models import db, Sale, SaleItem, Product, Customer, Category, Setting
+from money import money_in
 import io, openpyxl
 
 reports_bp = Blueprint("reports", __name__)
@@ -44,10 +45,11 @@ def _format_telegram_msg(sel_dt, summary):
         f"📊 *ສະຫຼຸບຍອດ {sel_dt.strftime('%d/%m/%Y')}*",
         divider,
         f"🧾 ບິນທັງໝົດ:  *{summary['bill_count']} ບິນ*",
-        f"💰 ລາຍຮັບລວມ: *{summary['total_revenue']:,.0f} ₭*",
+        f"💰 ຍອດຂາຍລວມ: *{summary['total_revenue']:,.0f} ₭*",
         divider,
         f"💵 ເງິນສົດ:  {summary['cash_total']:,.0f} ₭",
         f"📲 ໂອນເງິນ:  {summary['transfer_total']:,.0f} ₭",
+        *([f"🚚 ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ:  {summary['delivery_collected']:,.0f} ₭"] if summary["delivery_collected"] else []),
         f"⚠️ ຄ້າງຊຳລະ:  {summary['debt_total_today']:,.0f} ₭  ({summary['debt_count_today']} ບິນ)",
     ]
     overdue = summary["overdue_customers"]
@@ -198,7 +200,7 @@ def export_excel():
             s.sale_no,
             (s.created_at + LAO).strftime("%d/%m/%Y %H:%M"),
             s.customer.name if s.customer else "-",
-            "ເງິນສົດ" if s.payment_type == "cash" else ("ໂອນເງິນ" if s.payment_type == "transfer" else "ຄ້າງຊຳລະ"),
+            s.pay_badge[0],
             s.discount,
             s.total,
         ])
@@ -224,17 +226,17 @@ def daily_summary_json():
     sales = Sale.query.filter(
         func.date(sold_at) == sel_dt, Sale.voided == False
     ).all()
-    cash_total     = sum(s.total for s in sales if s.payment_type == "cash")
-    transfer_total = sum(s.total for s in sales if s.payment_type == "transfer")
-    debt_sales     = [s for s in sales if s.payment_type == "debt"]
+    received       = money_in(sel_dt, sel_dt)
+    unpaid         = [s.debt_remaining for s in sales if s.payment_type == "debt" and not s.is_fully_paid]
     overdue_customers = _aggregate_overdue_by_customer()
     summary = dict(
         bill_count=len(sales),
         total_revenue=sum(s.total for s in sales),
-        cash_total=cash_total,
-        transfer_total=transfer_total,
-        debt_total_today=sum(s.total for s in debt_sales),
-        debt_count_today=len(debt_sales),
+        cash_total=received["cash"],
+        transfer_total=received["transfer"],
+        delivery_collected=received["delivery"],
+        debt_total_today=sum(unpaid),
+        debt_count_today=len(unpaid),
         overdue_customers=overdue_customers,
         overdue_total=sum(c["amount"] for c in overdue_customers),
     )
@@ -244,6 +246,7 @@ def daily_summary_json():
         "total_revenue": summary["total_revenue"],
         "cash_total": summary["cash_total"],
         "transfer_total": summary["transfer_total"],
+        "delivery_collected": summary["delivery_collected"],
         "debt_total": summary["debt_total_today"],
         "debt_count": summary["debt_count_today"],
         "overdue_total": summary["overdue_total"],

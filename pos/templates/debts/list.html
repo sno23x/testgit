@@ -38,9 +38,8 @@
             {% else %}{{ "{:,.0f}".format(display_remaining) }}{% endif %}<span class="only-mobile"> {{ '฿' if cur == 'THB' else '₭' }}</span>
           </td>
           <td>
-            <button class="btn btn-sm btn-success text-nowrap" data-bs-toggle="modal"
-                    data-bs-target="#payModal{{ s.id }}">
-              <i class="bi bi-cash me-1"></i>ຊໍາລະ
+            <button class="btn btn-sm btn-success text-nowrap" onclick="openReceive({{ s.id }})">
+              <i class="bi bi-cash me-1"></i>ຮັບເງິນ
             </button>
           </td>
         </tr>
@@ -58,7 +57,7 @@
   <div class="table-responsive">
     <table class="table table-sm mb-0">
       <thead class="table-light">
-        <tr><th>ເລກບິນ</th><th class="col-hide-mobile">ວັນທີ</th><th>ລູກຄ້າ</th><th class="text-end col-hide-mobile">ສະກຸນ</th><th class="text-end">ລວມ</th></tr>
+        <tr><th>ເລກບິນ</th><th class="col-hide-mobile">ວັນທີ</th><th>ລູກຄ້າ</th><th class="text-end col-hide-mobile">ສະກຸນ</th><th class="text-end">ລວມ</th><th>ການຮັບເງິນ</th></tr>
       </thead>
       <tbody>
         {% for s in paid %}
@@ -79,53 +78,28 @@
             {% if cur == 'THB' %}{{ "{:,.2f}".format(display_total) }}
             {% else %}{{ "{:,.0f}".format(display_total) }}{% endif %}<span class="only-mobile"> {{ '฿' if cur == 'THB' else '₭' }}</span>
           </td>
+          <td class="small">
+            {% for p in s.debt_payments %}
+            <div>{{ methods.get(p.method, 'ບໍ່ລະບຸວິທີ') }}{% if s.debt_payments|length > 1 %} {{ "{:,.2f}".format(p.amount / rate) if cur == 'THB' else "{:,.0f}".format(p.amount) }}{% endif %}
+              <span class="text-muted">· {{ (p.paid_at + lao).strftime('%d/%m/%Y %H:%M') }} · {{ p.receiver.name if p.receiver else (p.note or '-') }}</span></div>
+            {% endfor %}
+          </td>
         </tr>
         {% else %}
-        <tr><td colspan="5" class="text-center text-muted py-3">ບໍ່ມີ</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-3">ບໍ່ມີ</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- Pay modals — outside table so mobile touch events work correctly -->
-{% for s in unpaid %}
-{% set cur = s.currency if s.currency else 'LAK' %}
-{% set cur_label  = 'ບາດ' if cur == 'THB' else 'ກີບ' %}
-{% set cur_symbol = '฿' if cur == 'THB' else '₭' %}
-{% set display_remaining = (s.debt_remaining / rate) if cur == 'THB' else s.debt_remaining %}
-<div class="modal fade" id="payModal{{ s.id }}" tabindex="-1">
-  <div class="modal-dialog modal-sm modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title">ຊໍາລະໜີ້ – {{ s.sale_no }}</h6>
-        <button class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <form method="POST" action="{{ url_for('debts.pay_debt', sale_id=s.id) }}">
-        <div class="modal-body">
-          <p class="small text-muted mb-2">
-            ຄ້າງ: <strong>{{ cur_symbol }}
-            {% if cur == 'THB' %}{{ "{:,.2f}".format(display_remaining) }}
-            {% else %}{{ "{:,.0f}".format(display_remaining) }}{% endif %}
-            {{ cur_label }}</strong>
-          </p>
-          <div class="mb-2">
-            <label class="form-label small">ຈໍານວນທີ່ຊໍາລະ ({{ cur_label }})</label>
-            <input type="number" name="amount" class="form-control"
-                   value="{{ "%.2f"|format(display_remaining) if cur == 'THB' else display_remaining|int }}"
-                   min="{{ '0.01' if cur == 'THB' else '1' }}" step="{{ '0.01' if cur == 'THB' else '1' }}" required/>
-          </div>
-          <div>
-            <label class="form-label small">ໝາຍເຫດ</label>
-            <input type="text" name="note" class="form-control" placeholder="ເພີ່ມເຕີມ (ຖ້າມີ)"/>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="submit" class="btn btn-success w-100">ຢືນຢັນການຊໍາລະ</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-{% endfor %}
+{% include 'debts/_receive.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/receive.js', v='1') }}"></script>
+<script>
+// ຮັບເງິນແລ້ວ ໃຫ້ລາຍການໃນໜ້ານີ້ເປັນອັນໃໝ່
+document.getElementById('receiveModal').addEventListener('hidden.bs.modal', () => { if (receivedAny) location.reload(); });
+</script>
 {% endblock %}

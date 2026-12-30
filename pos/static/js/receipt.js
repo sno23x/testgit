@@ -5,7 +5,8 @@ function receiptHtml(b, shop) {
   const m = v => (thb ? v / b.rate : v).toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
   const q = v => String(+(+v).toPrecision(6));
   const c = b.customer, name = esc(c ? c.name : 'ລູກຄ້າທົ່ວໄປ');
-  const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payment_type] || 'ຈັດສົ່ງ';
+  const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payment_type]
+    || 'ຈັດສົ່ງ' + (!b.paid_by || b.left >= b.total ? '' : b.left > 0 ? ` (ຍັງຄ້າງ ${m(b.left)}${sym})` : ` (ຈ່າຍແລ້ວ${b.paid_by.length ? ' ' + b.paid_by.join(' + ') : ''})`);
   const td = 'style="text-align:center;"';
   let blank = '';
   for (let i = b.items.length + 1; i <= shop.rows; i++) blank += `<tr class="empty"><td ${td}>${i}</td>${'<td></td>'.repeat(6)}</tr>`;

@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_required
-from models import db, Sale, Customer, DebtPayment, Setting
+from flask import Blueprint, render_template, request, jsonify
+from flask_login import login_required, current_user
+from models import db, Sale, Setting
+from money import receive, METHODS
 from datetime import datetime, timezone, timedelta
 import threading
 import requests as _req
@@ -8,6 +9,13 @@ import requests as _req
 debts_bp = Blueprint("debts", __name__)
 
 _TZ_LAO = timezone(timedelta(hours=7))
+
+
+def _rate():
+    try:
+        return float(Setting.get("thb_to_lak", "830"))
+    except Exception:
+        return 830.0
 
 
 def _notify_debt_paid(sale, payment, rate):
@@ -33,7 +41,8 @@ def _notify_debt_paid(sale, payment, rate):
         f"💸 *ຊຳລະໜີ້ #{sale.sale_no}*\n"
         f"📅 {now_lao.strftime('%d/%m/%Y %H:%M')}\n"
         f"👤 {customer_name}\n\n"
-        f"💰 ຊຳລະ: *{fmt(payment.amount)}*\n"
+        f"💰 ຊຳລະ: *{fmt(payment.amount)}* ({METHODS[payment.method]})\n"
+        f"🙋 ຜູ້ຮັບ: {payment.receiver.name}\n"
         f"📦 ຍອດບິນ: {fmt(sale.total)}\n"
         f"{status_label}"
     )
@@ -48,6 +57,8 @@ def _notify_debt_paid(sale, payment, rate):
         "items_summary": items_summary,
         "sale_total": sale.total,
         "paid_amount": payment.amount,
+        "method": payment.method,
+        "received_by": payment.receiver.name,
         "is_fully_paid": is_fully_paid,
         "remaining": float(remaining),
         "note": payment.note or "",
@@ -67,52 +78,57 @@ def list_debts():
                   .order_by(Sale.created_at.desc()).all())
     unpaid = [s for s in debt_sales if not s.is_fully_paid]
     paid   = [s for s in debt_sales if s.is_fully_paid]
-    try:
-        rate = float(Setting.get("thb_to_lak", "830"))
-    except Exception:
-        rate = 830.0
-    return render_template("debts/list.html", unpaid=unpaid, paid=paid, rate=rate)
+    return render_template("debts/list.html", unpaid=unpaid, paid=paid, rate=_rate(),
+                           methods=METHODS, lao=timedelta(hours=7))
+
+
+@debts_bp.route("/unpaid.json")
+@login_required
+def unpaid_json():
+    """ບິນຈັດສົ່ງທີ່ຍັງຄ້າງ ສຳລັບໜ້າຕ່າງຮັບເງິນ. ຈຳນວນເງິນເປັນສະກຸນຂອງບິນ."""
+    rate = _rate()
+    today = datetime.now(_TZ_LAO).date()
+    rows = []
+    for s in (Sale.query.filter_by(payment_type="debt", voided=False)
+              .order_by(Sale.created_at.desc())):
+        left = s.debt_remaining
+        if left <= 0:
+            continue
+        thb = s.currency == "THB"
+        unit = rate if thb else 1
+        day = (s.created_at + timedelta(hours=7)).date()
+        rows.append({
+            "id": s.id, "no": s.sale_no, "date": day.strftime("%d/%m/%Y"), "days": (today - day).days,
+            "name": s.customer.name if s.customer else "ລູກຄ້າທົ່ວໄປ",
+            "phone": (s.customer.phone or "") if s.customer else "",
+            "code": (s.customer.cust_code or "") if s.customer else "",
+            "thb": thb, "total": round(s.total / unit, 2 if thb else 0),
+            "left": round(left / unit, 2 if thb else 0),
+        })
+    return jsonify(rows)
 
 
 @debts_bp.route("/<int:sale_id>/pay", methods=["POST"])
 @login_required
 def pay_debt(sale_id):
     sale = Sale.query.get_or_404(sale_id)
-    currency = sale.currency or "LAK"
+    data = request.get_json(silent=True) or {}
+    method = data.get("method")
     try:
-        rate = float(Setting.get("thb_to_lak", "830"))
-    except Exception:
-        rate = 830.0
+        amount = float(data.get("amount") or 0)
+    except (TypeError, ValueError):
+        amount = 0
+    if method not in METHODS or not 0 < amount < float("inf"):
+        return jsonify({"ok": False, "error": "ກະລຸນາໃສ່ຈຳນວນເງິນ ແລະ ເລືອກ ເງິນສົດ ຫຼື ໂອນເງິນ"}), 400
+    if sale.voided or sale.payment_type != "debt":
+        return jsonify({"ok": False, "error": "ບິນນີ້ບໍ່ແມ່ນບິນທີ່ຄ້າງຊຳລະ"}), 400
 
-    amount_input = float(request.form.get("amount", 0) or 0)
-    note = request.form.get("note", "").strip()
-
-    if amount_input <= 0:
-        flash("ກະລຸນາໃສ່ຈໍານວນເງິນທີ່ຊໍາລະ", "danger")
-        return redirect(url_for("debts.list_debts"))
-
+    rate = _rate()
     # ຮັບ input ເປັນ THB → ແປງເປັນ LAK ກ່ອນບັນທຶກ (sale.total ເກັບ LAK ສະເໝີ)
-    amount_lak = amount_input * rate if currency == "THB" else amount_input
-    amount_lak = min(amount_lak, sale.debt_remaining)
-
-    payment = DebtPayment(
-        sale_id=sale.id,
-        customer_id=sale.customer_id,
-        amount=amount_lak,
-        currency=currency,
-        note=note,
-        paid_at=datetime.now(timezone.utc),
-    )
-    db.session.add(payment)
-    sale.paid_amount = (sale.paid_amount or 0) + amount_lak
-
-    customer = Customer.query.get(sale.customer_id)
-    if customer:
-        customer.total_debt = max(0, (customer.total_debt or 0) - amount_lak)
-
+    unit = rate if sale.currency == "THB" else 1
+    payment = receive(sale, amount * unit, method, rate, current_user.id, (data.get("note") or "").strip())
+    if not payment:
+        return jsonify({"ok": False, "error": "ບິນນີ້ຈ່າຍຄົບແລ້ວ ບໍ່ໄດ້ບັນທຶກຊ້ຳ"}), 409
     db.session.commit()
     _notify_debt_paid(sale, payment, rate)
-
-    currency_label = "ບາດ" if currency == "THB" else "ກີບ"
-    flash(f"ບັນທຶກການຊໍາລະ {amount_input:,.2f} {currency_label} ສໍາເລັດ", "success")
-    return redirect(url_for("debts.list_debts"))
+    return jsonify({"ok": True, "paid": payment.amount / unit, "left": sale.debt_remaining / unit})

@@ -173,6 +173,15 @@ class Sale(db.Model):
     def is_fully_paid(self):
         return self.debt_remaining <= 0
 
+    @property
+    def pay_badge(self):
+        """(ປ້າຍ, ສີ) ຂອງການຊຳລະ"""
+        if self.payment_type == "cash":
+            return "ເງິນສົດ", "tone-ok"
+        if self.payment_type == "transfer":
+            return "ໂອນເງິນ", "tone-info"
+        return ("ຈັດສົ່ງ · ຈ່າຍແລ້ວ", "tone-ok") if self.is_fully_paid else ("ຈັດສົ່ງ · ຄ້າງຊຳລະ", "tone-warn")
+
 
 class SaleItem(db.Model):
     __tablename__ = "sale_items"
@@ -195,9 +204,12 @@ class DebtPayment(db.Model):
     customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"), nullable=False)
     amount = db.Column(db.Float, nullable=False)
     currency = db.Column(db.String(5), default="LAK")
+    method = db.Column(db.String(10), nullable=True)  # cash / transfer (ວ່າງ = ບັນທຶກເກົ່າ)
+    received_by = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)  # ວ່າງ = Telegram ຫຼື ບັນທຶກເກົ່າ
     note = db.Column(db.Text, default="")
     paid_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     customer = db.relationship("Customer")
+    receiver = db.relationship("Employee")
 
 
 class Expense(db.Model):

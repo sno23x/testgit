@@ -187,6 +187,8 @@ pos/
 | sale_id | FK → sales |
 | customer_id | FK → customers |
 | amount | Float |
+| method | cash / transfer (ວ່າງ = ບັນທຶກເກົ່າ) |
+| received_by | FK → employees (ວ່າງ = Telegram) |
 | note | Text |
 | paid_at | DateTime |
 
@@ -305,6 +307,8 @@ net_salary     = max(0, net_salary)
 |-----|---------|
 | `GET /pos/search` | ຄົ້ນຫາສິນຄ້າ (JSON) |
 | `GET /pos/customer-lookup` | ຄົ້ນຫາລູກຄ້າ (JSON) |
+| `GET /debts/unpaid.json` | ບິນຈັດສົ່ງທີ່ຍັງຄ້າງ (JSON) |
+| `POST /debts/<id>/pay` | ຮັບເງິນ: `amount`, `method` (cash/transfer), `note` |
 | `GET /pos/cashback-status` | ຍອດ cashback (JSON) |
 | `POST /pos/cashback-set` | ຕັ້ງ quota ເງິນທອນ |
 | `GET /pos/api/daily-summary` | ສະຫຼຸບຍອດຂາຍປະຈຳວັນ (API key) |
@@ -346,6 +350,9 @@ net_salary     = max(0, net_salary)
 
 ### ຜູກສະຕັອກ (ຂາຍສິນຄ້າດຽວຫຼາຍຮູບແບບ)
 `products.base_id` + `pack_qty`: 1 ໜ່ວຍຂອງຮູບແບບນີ້ = `pack_qty` ໜ່ວຍຂອງສິນຄ້າຫຼັກ. ສະຕັອກ ແລະ ງວດ FIFO ຢູ່ທີ່ສິນຄ້າຫຼັກ; `stock_qty` ແລະ `cost_price` ຂອງຮູບແບບຄິດໃຫ້ເອງໃນ `_follow_base_stock()` (`models.py`).
+
+### ຮັບເງິນຈາກບິນຈັດສົ່ງ
+ໜ້າຂາຍ, ໜ້າໜີ້ສິນ (`static/js/receive.js`) ແລະ Telegram (`mark-paid`) ໃຊ້ `receive()` ໃນ `money.py` ອັນດຽວກັນ. ບິນຍັງເປັນ `debt` ຫຼັງຈ່າຍຄົບ; ວິທີຈ່າຍ ແລະ ຜູ້ຮັບຢູ່ໃນ `debt_payments`. "ຮັບເງິນ" ໃນ dashboard, ສະຫຼຸບລາຍວັນ ແລະ ລາຍຮັບ/ລາຍຈ່າຍ ມາຈາກ `money_in()`: ບິນຈ່າຍທັນທີ + ເງິນທີ່ເກັບໄດ້ ຕາມວັນທີ່ຮັບ.
 
 ### ພັກບິນ
 ບິນທີ່ລໍລູກຄ້າຈ່າຍເກັບໃນ `localStorage.heldBills` ຂອງເຄື່ອງຂາຍ. ບໍ່ຕັດ stock ແລະ ບໍ່ສົ່ງຂຶ້ນ server ຈົນກວ່າຈະຢືນຢັນການຈ່າຍ.

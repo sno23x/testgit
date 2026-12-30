@@ -26,6 +26,7 @@
           {% endfor %}
         </div>
         <div class="d-flex">
+          <button class="chip chip-receive" onclick="openReceive()" title="ຮັບເງິນຈັດສົ່ງ" aria-label="ຮັບເງິນຈາກບິນຈັດສົ່ງ">{% include 'icons/box-truck.svg' %}<span>ຮັບເງິນຈັດສົ່ງ</span></button>
           <button class="icon-btn" id="btnGrid" onclick="setView('grid')" title="ສະແດງເປັນບັດ" aria-label="ສະແດງເປັນບັດ"><i class="bi bi-grid"></i></button>
           <button class="icon-btn" id="btnList" onclick="setView('list')" title="ສະແດງເປັນລາຍການ" aria-label="ສະແດງເປັນລາຍການ"><i class="bi bi-list-ul"></i></button>
         </div>
@@ -100,6 +101,8 @@
 <button id="viewCartBar" class="pos-view-cart-bar d-lg-none" style="display:none;" onclick="openCartSheet()">
   <span id="vcb-count">0 ລາຍການ</span><b id="vcb-total">0 ກີບ</b><em>ເບິ່ງໃບບິນ</em>
 </button>
+
+{% include 'debts/_receive.html' %}
 
 <!-- Transfer QR modal -->
 <div class="modal fade" id="transferModal" tabindex="-1" data-bs-backdrop="static">
@@ -273,6 +276,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/receive.js', v='1') }}"></script>
 <script>
 const LAK_RATE = parseFloat("{{ rate }}") || 830;
 const SHOP_QR       = "{{ shop_qr }}";

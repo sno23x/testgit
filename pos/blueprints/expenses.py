@@ -1,7 +1,9 @@
+from calendar import monthrange
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Expense, Sale
+from models import db, Expense
+from money import money_in
 
 expenses_bp = Blueprint("expenses", __name__)
 
@@ -32,14 +34,8 @@ def list_expenses():
         db.extract("month", Expense.date) == m,
     ).order_by(Expense.date.desc()).all()
 
-    # Income from sales this month (exclude voided, include cash + transfer)
-    from sqlalchemy import extract, func
-    income = db.session.query(func.sum(Sale.total)).filter(
-        extract("year", Sale.created_at) == y,
-        extract("month", Sale.created_at) == m,
-        Sale.payment_type.in_(["cash", "transfer"]),
-        Sale.voided == False,
-    ).scalar() or 0
+    # ເງິນທີ່ຮັບແທ້ໃນເດືອນນີ້ ລວມເງິນທີ່ເກັບຈາກບິນຈັດສົ່ງ
+    income = money_in(date(y, m, 1), date(y, m, monthrange(y, m)[1]))["total"]
 
     total_expense = sum(e.amount for e in expenses)
     profit = income - total_expense

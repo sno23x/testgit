@@ -8,9 +8,10 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price, DebtPayment
+from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price
 from blueprints.payroll import advance_left
 from stock import sell, unsell
+from money import receive, money_in, METHODS
 
 pos_bp = Blueprint("pos", __name__)
 
@@ -143,9 +144,6 @@ def dashboard():
     sales = [((s.created_at + lao).date(), s) for s in
              Sale.query.filter(Sale.voided == False, Sale.created_at >= since)]
 
-    def received(day):
-        return sum(s.total for d, s in sales if d == day and s.payment_type != "debt")
-
     sales_today = [s for d, s in sales if d == today]
     month_sales = [s for d, s in sales if d >= month_start]
     days = [first_day + timedelta(days=i) for i in range(14)]
@@ -178,7 +176,8 @@ def dashboard():
     recent = Sale.query.filter_by(voided=False).order_by(Sale.created_at.desc()).limit(6).all()
 
     return render_template("dashboard.html",
-        received_today=received(today), received_yesterday=received(today - timedelta(days=1)),
+        received=money_in(today, today),
+        received_yesterday=money_in(today - timedelta(days=1), today - timedelta(days=1))["total"],
         bills_today=len(sales_today),
         debt_today=sum(s.total for s in sales_today if s.payment_type == "debt"),
         daily=daily,
@@ -450,6 +449,8 @@ def _receipt_page(sale, currency="LAK", is_copy=False):
                    "qty": i.qty, "price": i.unit_price, "subtotal": i.subtotal} for i in sale.items],
         "total": sale.total, "discount": sale.discount or 0, "change": sale.change_amount or 0,
         "payment_type": sale.payment_type, "note": sale.note or "",
+        "left": sale.debt_remaining,
+        "paid_by": sorted({METHODS[p.method] for p in sale.debt_payments if p.method in METHODS}),
         "voided": bool(sale.voided), "voided_at": _lao(sale.voided_at) if sale.voided_at else "",
         "currency": currency, "rate": _get_rate(), "copy": is_copy,
     }
@@ -595,10 +596,12 @@ def api_daily_summary():
     ).all()
 
     total_revenue  = sum(s.total for s in sales)
-    cash_total     = sum(s.total for s in sales if s.payment_type == "cash")
-    transfer_total = sum(s.total for s in sales if s.payment_type == "transfer")
-    debt_total     = sum(s.total for s in sales if s.payment_type == "debt")
-    debt_count     = sum(1 for s in sales if s.payment_type == "debt")
+    received       = money_in(d, d)    # ລວມເງິນທີ່ເກັບຈາກບິນຈັດສົ່ງໃນມື້ນີ້
+    cash_total     = received["cash"]
+    transfer_total = received["transfer"]
+    unpaid         = [s.debt_remaining for s in sales if s.payment_type == "debt" and not s.is_fully_paid]
+    debt_total     = sum(unpaid)
+    debt_count     = len(unpaid)
 
     # ລາຍຊື່ລູກຄ້າຄ້າງຊຳລະ
     debt_sales_all = (Sale.query
@@ -638,10 +641,11 @@ def api_daily_summary():
         f"📊 *ສະຫຼຸບຍອດ {d.strftime('%d/%m/%Y')}*\n"
         f"{divider}\n"
         f"🧾 ບິນທັງໝົດ:   *{len(sales)} ບິນ*\n"
-        f"💰 ລາຍຮັບລວມ: *{total_revenue:,.0f} ₭*\n"
+        f"💰 ຍອດຂາຍລວມ: *{total_revenue:,.0f} ₭*\n"
         f"{divider}\n"
         f"  💵 ເງິນສົດ:     {cash_total:,.0f} ₭\n"
         f"  📲 ໂອນເງິນ:    {transfer_total:,.0f} ₭\n"
+        + (f"  🚚 ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ: {received['delivery']:,.0f} ₭\n" if received["delivery"] else "") +
         f"  ⚠️  ຄ້າງຊຳລະ:  {debt_total:,.0f} ₭  ({debt_count} ບິນ)\n"
         f"{divider}"
         f"{debt_section}"
@@ -655,6 +659,7 @@ def api_daily_summary():
         "total_revenue": total_revenue,
         "cash_total": cash_total,
         "transfer_total": transfer_total,
+        "delivery_collected": received["delivery"],
         "debt_total": debt_total,
         "debt_count": debt_count,
         "whatsapp_msg": msg,
@@ -700,33 +705,17 @@ def api_mark_paid(sale_no):
         return jsonify({"ok": False, "error": "sale not found"}), 404
     if sale.voided:
         return jsonify({"ok": False, "error": "sale voided"}), 400
-    if sale.payment_type != "debt":
-        return jsonify({"ok": False, "error": "already paid", "status": sale.payment_type}), 400
 
     rate   = _get_rate()
     is_thb = (sale.currency or "LAK") == "THB"
 
-    remaining = sale.debt_remaining
-    if remaining > 0:
-        db.session.add(DebtPayment(
-            sale_id=sale.id,
-            customer_id=sale.customer_id,
-            amount=remaining,
-            currency=sale.currency or "LAK",
-            note=f"ຊຳລະຜ່ານ Telegram ({method})",
-        ))
-        if sale.customer_id:
-            cust = Customer.query.get(sale.customer_id)
-            if cust:
-                cust.total_debt = max(0, (cust.total_debt or 0) - remaining)
-                if is_thb:
-                    cust.total_debt_thb = max(0, (cust.total_debt_thb or 0) - remaining / rate)
-
-    sale.payment_type = method
-    sale.paid_amount  = sale.total
+    # ບິນທີ່ຈ່າຍຄົບແລ້ວ (ຈາກໜ້າເວັບ ຫຼື ກົດຊ້ຳ) ບໍ່ບັນທຶກຊ້ຳ
+    if sale.payment_type != "debt" or not receive(sale, sale.debt_remaining, method, rate, note="ຊຳລະຜ່ານ Telegram"):
+        paid_by = sale.payment_type if sale.payment_type != "debt" else sale.debt_payments[-1].method
+        return jsonify({"ok": False, "error": "already paid", "status": paid_by or "paid"}), 400
     db.session.commit()
 
-    method_label  = "ເງິນສົດ" if method == "cash" else "ໂອນເງິນ"
+    method_label  = METHODS[method]
     status_label  = f"✅ ຊຳລະແລ້ວ ({method_label})"
     local_dt      = sale.created_at.replace(tzinfo=timezone.utc).astimezone(_TZ_LAO)
     customer_name = sale.customer.name if sale.customer else "ລູກຄ້າທົ່ວໄປ"

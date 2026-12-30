@@ -303,6 +303,11 @@ def run_migrations(app):
                SET cost_total = qty * COALESCE(
                    (SELECT cost_price FROM products WHERE products.id = sale_items.product_id), 0)
                WHERE cost_total IS NULL""",
+            "ALTER TABLE debt_payments ADD COLUMN method VARCHAR(10)",
+            "ALTER TABLE debt_payments ADD COLUMN received_by INTEGER REFERENCES employees(id)",
+            # ການຊຳລະຜ່ານ Telegram ກ່ອນມີຊ່ອງ method ຂຽນວິທີໄວ້ໃນໝາຍເຫດ
+            "UPDATE debt_payments SET method = 'cash' WHERE method IS NULL AND note = 'ຊຳລະຜ່ານ Telegram (cash)'",
+            "UPDATE debt_payments SET method = 'transfer' WHERE method IS NULL AND note = 'ຊຳລະຜ່ານ Telegram (transfer)'",
             # Sync sales.paid_amount with DebtPayment records (idempotent)
             """UPDATE sales
                SET paid_amount = COALESCE(

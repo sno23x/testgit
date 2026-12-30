@@ -72,7 +72,7 @@
   <div class="col-6 col-lg-3">
     <div class="card py-3 text-center">
       <div class="fw-bold text-warning fs-4">
-        {{ "{:,.0f}".format(sales|selectattr('payment_type','eq','debt')|list|sum(attribute='total')) }}
+        {{ "{:,.0f}".format(sales|selectattr('payment_type','eq','debt')|rejectattr('voided')|sum(attribute='debt_remaining')) }}
       </div>
       <div class="small text-muted">ຄ້າງຊຳລະ (ກີບ)</div>
     </div>
@@ -111,13 +111,7 @@
               <td class="small text-muted col-hide-mobile">{{ (s.created_at + lao).strftime('%d/%m/%Y %H:%M') }}</td>
               <td class="small col-hide-mobile">{{ s.customer.name if s.customer else '—' }}</td>
               <td>
-                {% if s.payment_type == 'cash' %}
-                  <span class="badge tone-ok">ເງິນສົດ</span>
-                {% elif s.payment_type == 'transfer' %}
-                  <span class="badge tone-info">ໂອນເງິນ</span>
-                {% else %}
-                  <span class="badge tone-warn">ຄ້າງຊຳລະ</span>
-                {% endif %}
+                <span class="badge {{ s.pay_badge[1] }}">{{ s.pay_badge[0] }}</span>
               </td>
               <td class="text-end fw-semibold {{ 'text-decoration-line-through text-muted' if s.voided else '' }}">
                 {{ "{:,.0f}".format(s.total) }}
