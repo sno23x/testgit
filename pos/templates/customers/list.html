@@ -10,10 +10,10 @@
        class="toolbar-btn is-main">
       <i class="bi bi-person-plus"></i>ເພີ່ມລູກຄ້າ
     </a>
-    <a href="{{ url_for('customers.import_excel') }}"
+    {% if current_user.is_accountant() %}<a href="{{ url_for('customers.import_excel') }}"
        class="toolbar-btn">
       <i class="bi bi-file-earmark-arrow-up"></i>ນໍາເຂົ້າ Excel
-    </a>
+    </a>{% endif %}
     <a href="{{ url_for('customers.export_excel', q=q, debt=debt_filter) }}"
        class="toolbar-btn">
       <i class="bi bi-download"></i>Export Excel

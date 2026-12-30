@@ -11,6 +11,10 @@
 <div class="alert alert-warning" id="pendingWarn" hidden></div>
 <div class="row g-3">
   <div class="col-lg-6">
+    {% if closed %}
+    <div class="card"><div class="dash-head"><h2>ມື້ນີ້ປິດຍອດແລ້ວ</h2></div>
+      <p class="px-3 mb-3">ຜົນຢູ່ໃນ "ປິດຍອດທີ່ຜ່ານມາ". ຖ້ານັບຜິດ ໃຫ້ admin ຫຼື accountant ປິດຍອດໃໝ່.</p></div>
+    {% else %}
     <form method="post" class="card" id="closeForm">
       <div class="dash-head"><h2>ເງິນໃນລີ້ນຊັກ ວັນທີ {{ today.strftime('%d/%m/%Y') }}</h2></div>
       <div class="px-3 pb-3">
@@ -20,12 +24,14 @@
           {{ money('opening_thb', 'ເງິນທອນຕອນເປີດຮ້ານ', 'ບາດ', last.opening_thb|int if last and last.opening_thb else '') }}
         </div>
         <ul class="dash-list px-0 pt-2 pb-0">
+          {% if not blind %}
           <li><span>+ ຂາຍເປັນເງິນສົດ<br><span class="dash-lbl">ທອນໃຫ້ລູກຄ້າໄປແລ້ວ {{ k(change) }} (ຫັກຢູ່ໃນຍອດນີ້ແລ້ວ)</span></span><strong class="num">{{ k(got.sales.cash) }}</strong></li>
           <li><span>+ ເງິນສົດຈາກບິນຈັດສົ່ງ</span><strong class="num">{{ k(got.collected.cash) }}</strong></li>
           <li><span>− ຄືນເງິນສົດໃຫ້ລູກຄ້າ</span><strong class="num">{{ k(got.refunded.cash) }}</strong></li>
+          {% endif %}
           <li><label for="taken_out">− ເອົາເງິນອອກຈາກລີ້ນຊັກ{% if spent %}<br><span class="dash-lbl">ລາຍຈ່າຍທີ່ບັນທຶກມື້ນີ້ {{ k(spent) }}</span>{% endif %}</label>
             <span style="width:190px;">{{ money('taken_out', 'ເອົາເງິນອອກຈາກລີ້ນຊັກ', 'ກີບ') }}</span></li>
-          <li><b>ຄວນມີໃນລີ້ນຊັກ</b><strong class="fs-5 num" id="expected"></strong></li>
+          {% if not blind %}<li><b>ຄວນມີໃນລີ້ນຊັກ</b><strong class="fs-5 num" id="expected"></strong></li>{% endif %}
         </ul>
         <label class="form-label mt-3 fw-bold">ນັບໄດ້ແທ້</label>
         <div class="d-grid gap-2" style="grid-template-columns:1.4fr 1fr;">
@@ -33,19 +39,23 @@
           {{ money('counted_thb', 'ນັບໄດ້ແທ້', 'ບາດ') }}
         </div>
         <div class="dash-lbl mt-1">1 ບາດ = {{ k(rate) }} ກີບ</div>
-        <div id="diff" class="fs-5 fw-bold my-2" role="status" style="min-height:1.6em;"></div>
-        <input type="text" name="note" class="form-control mb-3" placeholder="ໝາຍເຫດ (ຖ້າມີ)" aria-label="ໝາຍເຫດ"/>
+        {% if blind %}<p class="my-3">ນັບເງິນໃຫ້ຄົບກ່ອນບັນທຶກ. ບັນທຶກແລ້ວຈຶ່ງເຫັນວ່າກົງ, ຂາດ ຫຼື ເກີນ ແລະ <b>ແກ້ບໍ່ໄດ້ອີກ</b>.</p>
+        {% else %}<div id="diff" class="fs-5 fw-bold my-2" role="status" style="min-height:1.6em;"></div>{% endif %}
+        <input type="text" name="note" id="note" class="form-control mb-3" placeholder="ໝາຍເຫດ (ຖ້າມີ)" aria-label="ໝາຍເຫດ"/>
         <button class="btn btn-success btn-lg w-100">ບັນທຶກການປິດຍອດ</button>
       </div>
     </form>
+    {% endif %}
   </div>
 
   <div class="col-lg-6">
+    {% if not blind %}
     <div class="card mb-3">
       <div class="dash-head"><h2>ເງິນໂອນມື້ນີ້</h2></div>
       <div class="px-3 pb-3"><span class="dash-num num">{{ k(got.transfer) }}</span> ກີບ
         <div class="dash-lbl">ທຽບກັບຍອດເງິນເຂົ້າໃນແອັບທະນາຄານ.{% if got.collected.transfer %} ໃນນີ້ຈາກບິນຈັດສົ່ງ {{ k(got.collected.transfer) }}.{% endif %}{% if got.refunded.transfer %} ຫັກທີ່ໂອນຄືນລູກຄ້າແລ້ວ {{ k(got.refunded.transfer) }}.{% endif %}</div></div>
     </div>
+    {% endif %}
     <div class="card">
       <div class="dash-head"><h2>ປິດຍອດທີ່ຜ່ານມາ</h2></div>
       <ul class="dash-list">
@@ -64,7 +74,9 @@
 
 {% block scripts %}
 <script>
-const CASH = {{ got.cash }}, RATE = {{ rate }}, form = document.getElementById('closeForm');
+const form = document.getElementById('closeForm');
+{% if not blind %}
+const CASH = {{ got.cash }}, RATE = {{ rate }};
 const show = v => Math.round(v).toLocaleString('en');
 function count() {
   const n = name => parseFloat(form[name].value) || 0;
@@ -76,11 +88,18 @@ function count() {
   out.textContent = !typed ? '' : Math.abs(diff) < 1 ? 'ເງິນກົງກັບລະບົບ' : (diff > 0 ? 'ເງິນເກີນ ' : 'ເງິນຂາດ ') + show(Math.abs(diff)) + ' ກີບ';
 }
 form.addEventListener('input', count);
-form.addEventListener('submit', e => {
+count();
+{% endif %}
+// ເອົາເງິນອອກ: ຕ້ອງໃສ່ເຫດຜົນ
+form?.addEventListener('input', () => {
+  const out = parseFloat(form.taken_out.value) > 0;
+  form.note.required = out;
+  form.note.placeholder = out ? 'ເອົາເງິນອອກໄປເຮັດຫຍັງ? (ຕ້ອງໃສ່)' : 'ໝາຍເຫດ (ຖ້າມີ)';
+});
+form?.addEventListener('submit', e => {
   if (!form.counted_lak.value && !form.counted_thb.value && !confirm('ຍັງບໍ່ໄດ້ໃສ່ເງິນທີ່ນັບໄດ້. ບັນທຶກເປັນ 0 ບໍ່?')) { e.preventDefault(); return; }
   form.querySelector('button').disabled = true;
 });
-count();
 addEventListener('load', () => setTimeout(() => {
   const w = document.getElementById('pendingWarn');
   if (Offline.pending) { w.hidden = false; w.textContent = `ຍັງມີ ${Offline.pending} ບິນທີ່ຂາຍຕອນບໍ່ມີເນັດ ແລະ ຍັງບໍ່ທັນສົ່ງຂຶ້ນ. ລໍໃຫ້ສົ່ງໝົດ ແລ້ວ refresh ກ່ອນປິດຍອດ.`; }

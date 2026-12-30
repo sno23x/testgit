@@ -57,7 +57,7 @@
         <div class="d-flex align-items-center gap-2">
           <span class="text-nowrap">1 ບາດ =</span>
           <input type="number" id="rateInput" class="form-control form-control-sm" style="width:100px;"
-                 value="{{ rate }}" step="1" min="1" oninput="recalc()"/>
+                 value="{{ rate }}" step="1" min="1" oninput="recalc()" {{ '' if current_user.is_accountant() else 'readonly title="ປ່ຽນໄດ້ສະເພາະ admin ຫຼື accountant"' }}/>
           <span>ກີບ</span>
           <span class="text-muted ms-auto" id="thbPreview"></span>
         </div>
@@ -272,6 +272,27 @@
   </div>
 </div>
 
+<!-- Admin ອະນຸມັດ: ຂາຍຕ່ຳກວ່າລາຄາເກີນກຳນົດ -->
+<div class="modal fade" id="approveModal" tabindex="-1" data-bs-backdrop="static" aria-labelledby="apTitle">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="apTitle">ຕ້ອງໃຫ້ admin ອະນຸມັດ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ປິດ"></button>
+      </div>
+      <div class="modal-body">
+        <p id="apText"></p>
+        <select id="apAdmin" class="form-select mb-2" aria-label="ຊື່ admin">
+          {% for a in admins %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+        </select>
+        <input type="password" id="apPass" class="form-control" placeholder="ລະຫັດຜ່ານຂອງ admin" aria-label="ລະຫັດຜ່ານຂອງ admin" autocomplete="new-password"/>
+        <div id="apError" class="text-danger mt-2" role="alert"></div>
+        <button type="button" id="apOk" class="btn btn-success w-100 mt-3" onclick="sendApproval()">ອະນຸມັດບິນນີ້</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Success modal -->
 <div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -350,6 +371,48 @@ const socket = io({ transports: ['polling'] });
 function mirror(event, data) { if (socket.connected) socket.emit(event, data); }
 socket.on('connect', () => { if (cart.length) renderCart(); });
 
+// ─── ຂາຍຕ່ຳກວ່າລາຄາ: ເກີນກຳນົດຕ້ອງໃຫ້ admin ໃສ່ລະຫັດ (server ກວດຊ້ຳອີກ) ───
+const IS_ADMIN = {{ current_user.is_admin()|tojson }}, MAX_CUT = {{ max_cut }};
+const approveModal = new bootstrap.Modal(document.getElementById('approveModal'));
+let approval = null, afterApproval = null;
+const normalTotal = () => cart.reduce((s, i) => s + i.orig_price * i.qty, 0);
+const saleItems = () => cart.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.unit_price }));
+
+function needsApproval(next, force = false) {   // true = ຢຸດໄວ້ກ່ອນ, ອະນຸມັດແລ້ວຈຶ່ງເຮັດ next
+  const total = billTotal(), normal = normalTotal();
+  if (IS_ADMIN || (!force && total >= normal * (1 - MAX_CUT) - 1)) return false;
+  if (!force && approval && approval.total === total && approval.normal === normal && Date.now() < approval.until) return false;
+  approval = null;
+  afterApproval = next;
+  document.getElementById('apText').innerHTML = `ບິນນີ້ຕ່ຳກວ່າລາຄາປົກກະຕິ <b class="text-danger">${Math.round(normal - total).toLocaleString()} ກີບ${normal ? ` (${Math.round((normal - total) / normal * 100)}%)` : ''}</b>. ຫຼຸດເອງໄດ້ບໍ່ເກີນ ${MAX_CUT * 100}%.`;
+  document.getElementById('apPass').value = '';
+  document.getElementById('apError').textContent = '';
+  approveModal.show();
+  setTimeout(() => document.getElementById('apPass').focus(), 400);
+  return true;
+}
+async function sendApproval() {
+  const btn = document.getElementById('apOk'), err = document.getElementById('apError'), pass = document.getElementById('apPass');
+  btn.disabled = true;
+  err.textContent = '';
+  try {
+    const res = await fetch('/pos/approve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ admin: document.getElementById('apAdmin').value, password: pass.value, items: saleItems(), discount: discountLAK() }),
+    });
+    const r = await res.json();
+    if (!r.token) { err.textContent = r.error; pass.select(); return; }
+    approval = { token: r.token, total: billTotal(), normal: normalTotal(), until: Date.now() + 9 * 60000 };
+    approveModal.hide();
+    afterApproval();
+  } catch (e) {
+    err.textContent = 'ບໍ່ມີເນັດ ຈຶ່ງຂໍອະນຸມັດບໍ່ໄດ້. ຫຼຸດລາຄາໃຫ້ບໍ່ເກີນ ' + MAX_CUT * 100 + '%.';
+  } finally {
+    pass.value = '';
+    btn.disabled = false;
+  }
+}
+
 // ─── Payment modal ───
 let pmCurrency = 'LAK';
 
@@ -414,6 +477,7 @@ function _pmRefreshDisplay() {
 
 function openPaymentModal() {
   if (!cart.length) { alert('ກະລຸນາເລືອກສິນຄ້າກ່ອນ'); return; }
+  if (needsApproval(openPaymentModal)) return;
   const cartCur = document.querySelector('input[name="currency"]:checked')?.value || 'LAK';
   document.getElementById('pm-transfer').value = '';
   document.getElementById('pmMixed').open = false;
@@ -961,6 +1025,7 @@ function submitSale(type) {
     document.getElementById('customerSearch').focus();
     return;
   }
+  if (needsApproval(() => submitSale(type))) return;
   // ໂອນເງິນ: ສະແດງ QR modal ກ່ອນ
   if (type === 'transfer') {
     window._transferTotalLak = billTotal();
@@ -1030,9 +1095,8 @@ function doSubmit(type, paidAmount, transferPart = 0) {
   const currency = document.querySelector('input[name="currency"]:checked')?.value || 'LAK';
   const total = billTotal();
   const payload = {
-    items: cart.map(i => ({
-      product_id: i.product_id, qty: i.qty, unit_price: i.unit_price
-    })),
+    items: saleItems(),
+    approval: approval && approval.token,
     payment_type: type,
     customer_id: customerId || null,
     discount: discountLAK(),
@@ -1047,6 +1111,7 @@ function doSubmit(type, paidAmount, transferPart = 0) {
     total, change: paidAmount != null ? Math.max(0, paidAmount + transferPart - total) : 0,
   };
   Offline.sale(payload, view).then(data => {
+    if (data.need_approval) { submitting = false; needsApproval(() => doSubmit(type, paidAmount, transferPart), true); return; }
     if (data.error) { alert(data.error); return; }
     const changeAmt = data.change_amount || 0;
     let saleMsg = 'ເລກບິນ: ' + data.sale_no;
@@ -1138,6 +1203,11 @@ document.addEventListener('keydown', function(e) {
   const trEl = document.getElementById('transferModal');
   const suEl = document.getElementById('successModal');
 
+  if (document.getElementById('approveModal').classList.contains('show')) {
+    e.preventDefault();
+    if (!document.getElementById('apOk').disabled) sendApproval();
+    return;
+  }
   if (pmEl.classList.contains('show')) {
     e.preventDefault();
     confirmPayment();

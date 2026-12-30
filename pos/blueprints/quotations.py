@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from models import db, Quotation, QuotationItem, Product, Customer, Sale, SaleItem, Setting
 from stock import sell
 from blueprints.bills import void, can_undo
+from review import MAX_CUT, too_cheap
 from sqlalchemy import func
 
 quotations_bp = Blueprint("quotations", __name__)
@@ -132,6 +133,11 @@ def convert_to_sale(qid):
         flash("ບໍ່ສາມາດ convert ໄດ້", "danger")
         return redirect(url_for("quotations.view_quotation", qid=qid))
 
+    normal = sum((qi.product.sell_price if qi.product else qi.unit_price) * qi.qty for qi in qt.items)
+    if too_cheap(qt.total, normal) and not current_user.is_admin():
+        flash(f"ໃບສະເໜີນີ້ຕ່ຳກວ່າລາຄາປົກກະຕິເກີນ {MAX_CUT:.0%} ຕ້ອງໃຫ້ admin ອອກບິນ", "danger")
+        return redirect(url_for("quotations.view_quotation", qid=qid))
+
     sale = Sale(
         sale_no=next_sale_no(),
         customer_id=qt.customer_id,
@@ -149,7 +155,8 @@ def convert_to_sale(qid):
 
     for qi in qt.items:
         si = SaleItem(sale_id=sale.id, product_id=qi.product_id,
-                      qty=qi.qty, unit_price=qi.unit_price, subtotal=qi.subtotal)
+                      qty=qi.qty, unit_price=qi.unit_price, subtotal=qi.subtotal,
+                      list_price=qi.product.sell_price if qi.product else None)
         db.session.add(si)
         if qi.product:
             sell(si, qi.product)

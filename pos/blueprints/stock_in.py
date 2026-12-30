@@ -29,6 +29,8 @@ def add_stock_in():
         items = data.get("items", [])
         if not items:
             return jsonify({"error": "ບໍ່ມີລາຍການ"}), 400
+        if not all(float(it["qty"]) > 0 and float(it.get("cost_price") or 0) >= 0 for it in items):
+            return jsonify({"error": "ຈຳນວນທີ່ຮັບຕ້ອງຫຼາຍກວ່າ 0"}), 400
         for it in items:
             product = Product.query.get(it["product_id"])
             if not product:

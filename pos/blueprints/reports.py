@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import extract, func
 from models import db, Sale, SaleItem, Product, Customer, Category, Setting
 from money import money_in
+from review import review, review_text, plain
 import io, openpyxl
 
 reports_bp = Blueprint("reports", __name__)
@@ -59,10 +60,10 @@ def _format_telegram_msg(sel_dt, summary):
         lines.append(f"👥 *ລາຍຊື່ລູກຄ້າຄ້າງຊຳລະ* ({len(overdue)} ຄົນ)")
         for c in overdue:
             phone = f" ({c['phone']})" if c["phone"] else ""
-            lines.append(f"• {c['name']}{phone}:  {c['amount']:,.0f} ₭")
+            lines.append(f"• {plain(c['name'])}{phone}:  {c['amount']:,.0f} ₭")
         lines.append(f"ລວມຄ້າງທັງໝົດ: *{summary['overdue_total']:,.0f} ₭*")
     lines.append(divider)
-    return "\n".join(lines)
+    return "\n".join(lines) + review_text(review(sel_dt))
 
 
 @reports_bp.route("/")

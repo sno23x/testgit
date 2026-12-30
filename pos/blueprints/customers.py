@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
-from flask_login import login_required
+from flask_login import login_required, current_user
 from models import db, Customer, Sale
 import openpyxl, io
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -91,6 +91,9 @@ def edit_customer(cid):
 @customers_bp.route("/import-excel", methods=["GET", "POST"])
 @login_required
 def import_excel():
+    if not current_user.is_accountant():
+        flash("ການນຳເຂົ້າ Excel ໃຊ້ໄດ້ສະເພາະ admin ຫຼື accountant", "danger")
+        return redirect(url_for("customers.list_customers"))
     if request.method == "POST":
         f = request.files.get("excel_file")
         if not f:

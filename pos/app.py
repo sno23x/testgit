@@ -306,6 +306,9 @@ def run_migrations(app):
                    (SELECT cost_price FROM products WHERE products.id = sale_items.product_id), 0)
                WHERE cost_total IS NULL""",
             "ALTER TABLE sales ADD COLUMN transfer_part FLOAT",
+            "ALTER TABLE sales ADD COLUMN approved_by INTEGER REFERENCES employees(id)",
+            "ALTER TABLE sales ADD COLUMN synced_at DATETIME",
+            "ALTER TABLE sale_items ADD COLUMN list_price FLOAT",
             "ALTER TABLE debt_payments ADD COLUMN method VARCHAR(10)",
             "ALTER TABLE debt_payments ADD COLUMN received_by INTEGER REFERENCES employees(id)",
             # ການຊຳລະຜ່ານ Telegram ກ່ອນມີຊ່ອງ method ຂຽນວິທີໄວ້ໃນໝາຍເຫດ

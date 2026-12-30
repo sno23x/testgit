@@ -136,7 +136,8 @@ class Employee(db.Model, UserMixin):
         return self.role in ("admin", "cashier")
 
     def can_manage_products(self):
-        return self.role in ("admin", "cashier")
+        """ແກ້ລາຄາ, ຕົ້ນທຶນ ແລະ stock. Cashier ເບິ່ງ ແລະ ຮັບສິນຄ້າເຂົ້າໄດ້ເທົ່ານັ້ນ"""
+        return self.role in ("admin", "accountant")
 
 
 class Sale(db.Model):
@@ -154,6 +155,8 @@ class Sale(db.Model):
     paid_amount = db.Column(db.Float, default=0)
     change_amount = db.Column(db.Float, default=0)
     note = db.Column(db.Text, default="")
+    approved_by = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)  # admin ທີ່ໃຫ້ຂາຍຕ່ຳກວ່າລາຄາ
+    synced_at = db.Column(db.DateTime, nullable=True)     # ບິນ offline: ເວລາທີ່ຮອດ server
     client_uid = db.Column(db.String(40), nullable=True)  # ລະຫັດສະເພາະຈາກໜ້າຂາຍ ກັນບິນຊ້ຳເວລາສົ່ງຄືນ
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     voided = db.Column(db.Boolean, default=False)
@@ -166,6 +169,7 @@ class Sale(db.Model):
     logs = db.relationship("BillLog", backref="sale", lazy=True)
     employee = db.relationship("Employee", foreign_keys=[employee_id])
     voided_by_emp = db.relationship("Employee", foreign_keys=[voided_by])
+    approver = db.relationship("Employee", foreign_keys=[approved_by])
 
     @property
     def debt_remaining(self):
@@ -206,6 +210,7 @@ class SaleItem(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     qty = db.Column(db.Float, nullable=False)
     unit_price = db.Column(db.Float, nullable=False)
+    list_price = db.Column(db.Float, nullable=True)  # ລາຄາປົກກະຕິຕອນຂາຍ (ວ່າງ = ບິນເກົ່າ)
     item_discount = db.Column(db.Float, default=0)   # ສ່ວນຫຼຸດລາຍການ (%)
     subtotal = db.Column(db.Float, nullable=False)
     cost_total = db.Column(db.Float, nullable=True)  # ຕົ້ນທຶນແທ້ໃນມື້ທີ່ຂາຍ (FIFO, ເບິ່ງ stock.py)

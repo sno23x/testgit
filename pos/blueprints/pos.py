@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price
 from blueprints.payroll import advance_left
 from stock import sell
+from review import MAX_CUT, too_cheap, approve, approver_of, review, review_text, plain
 from money import receive, money_in, change_given, METHODS
 
 pos_bp = Blueprint("pos", __name__)
@@ -213,6 +214,7 @@ def pos_page():
         bank_account_name=bank_account_name, bank_account_no=bank_account_no,
         thb_qr=thb_qr, thb_bank_name=thb_bank_name,
         thb_bank_account_name=thb_bank_account_name, thb_bank_account_no=thb_bank_account_no,
+        max_cut=MAX_CUT, admins=Employee.query.filter_by(role="admin", active=True).order_by(Employee.name).all(),
     )
 
 
@@ -353,7 +355,9 @@ def create_sale():
     if rate_input:
         try:
             rate = float(rate_input)
-            if rate > 0 and not offline_no:
+            if not current_user.is_accountant() and not offline_no:
+                rate = _get_rate()      # ອັດຕາຂອງຮ້ານ ປ່ຽນໄດ້ສະເພາະ admin ແລະ accountant
+            elif rate > 0 and not offline_no:
                 Setting.set("thb_to_lak", str(rate))
         except (ValueError, TypeError):
             rate = _get_rate()
@@ -368,12 +372,21 @@ def create_sale():
             continue
         qty        = float(it["qty"])
         unit_price = float(it.get("unit_price", product.sell_price))
+        if not (qty > 0 and unit_price >= 0):
+            return jsonify({"error": f"ຈຳນວນ ຫຼື ລາຄາຂອງ {product.name} ບໍ່ຖືກຕ້ອງ"}), 400
         sub        = qty * unit_price
         subtotal  += sub
         sale_items.append((product, qty, unit_price, sub))
 
     discount  = min(max(0, discount), subtotal)
     total_kip = subtotal - discount
+
+    # ຕ່ຳກວ່າລາຄາປົກກະຕິເກີນກຳນົດ: ຕ້ອງມີ admin ອະນຸມັດ. ບິນ offline ລູກຄ້າເອົາເຄື່ອງໄປແລ້ວ ຈຶ່ງຮັບໄວ້ ແຕ່ຂຶ້ນໃນລາຍການຄວນກວດ
+    normal, approved_by = sum(p.sell_price * q for p, q, _, _ in sale_items), None
+    if too_cheap(total_kip, normal) and not current_user.is_admin():
+        approved_by = approver_of(data.get("approval"), current_user, total_kip, normal, None if offline_no else 600)
+        if not approved_by and not offline_no:
+            return jsonify({"error": f"ຂາຍຕ່ຳກວ່າລາຄາປົກກະຕິເກີນ {MAX_CUT:.0%} ຕ້ອງໃຫ້ admin ອະນຸມັດ", "need_approval": True}), 403
 
     # ຈ່າຍປົນ: ໂອນສ່ວນໜຶ່ງ, ທີ່ເຫຼືອຈ່າຍສົດ
     transfer_part = None
@@ -393,6 +406,8 @@ def create_sale():
         sale_no=_offline_sale_no(offline_no) if offline_no else next_sale_no(),
         client_uid=uid,
         created_at=_sold_at(data.get("sold_at")) if offline_no else datetime.now(timezone.utc),
+        synced_at=datetime.now(timezone.utc) if offline_no else None,
+        approved_by=approved_by,
         customer_id=customer_id,
         employee_id=current_user.id,
         subtotal=subtotal,
@@ -417,7 +432,7 @@ def create_sale():
 
     for product, qty, price, sub in sale_items:
         si = SaleItem(sale_id=sale.id, product_id=product.id,
-                      qty=qty, unit_price=price, subtotal=sub)
+                      qty=qty, unit_price=price, list_price=product.sell_price, subtotal=sub)
         db.session.add(si)
         sell(si, product)
 
@@ -431,6 +446,23 @@ def create_sale():
     db.session.commit()
     notify_n8n(sale)
     return _sale_json(sale)
+
+
+# ──────────────── Admin ອະນຸມັດການຂາຍຕ່ຳກວ່າລາຄາ ────────────────
+@pos_bp.route("/approve", methods=["POST"])
+@login_required
+def approve_price():
+    data = request.get_json(silent=True) or {}
+    admin = db.session.get(Employee, int(data.get("admin") or 0))
+    if not (admin and admin.active and admin.is_admin() and admin.check_password(data.get("password") or "")):
+        return jsonify({"error": "ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}), 403
+    total, normal = -max(0, float(data.get("discount") or 0)), 0
+    for it in data.get("items", []):
+        product = db.session.get(Product, it["product_id"])
+        if product:
+            total += float(it["qty"]) * float(it["unit_price"])
+            normal += float(it["qty"]) * product.sell_price
+    return jsonify({"token": approve(admin, current_user, max(0, total), normal), "name": admin.name})
 
 
 # ──────────────── Receipt ────────────────
@@ -590,7 +622,7 @@ def api_daily_summary():
         rem = s.debt_remaining
         if rem <= 0:
             continue
-        cname = s.customer.name if s.customer else "?"
+        cname = plain(s.customer.name) if s.customer else "?"
         is_thb = (s.currency or "LAK") == "THB"
         if cname not in cust_outstanding:
             cust_outstanding[cname] = {"lak": 0, "thb": 0}
@@ -614,6 +646,7 @@ def api_daily_summary():
     else:
         debt_section = ""
 
+    to_review = review(d)
     divider = "─" * 17
     msg = (
         f"📊 *ສະຫຼຸບຍອດ {d.strftime('%d/%m/%Y')}*\n"
@@ -628,6 +661,7 @@ def api_daily_summary():
         f"  ⚠️  ຄ້າງຊຳລະ:  {debt_total:,.0f} ₭  ({debt_count} ບິນ)\n"
         f"{divider}"
         f"{debt_section}"
+        f"{review_text(to_review)}"
     )
 
     return jsonify({
@@ -643,6 +677,7 @@ def api_daily_summary():
         "debt_total": debt_total,
         "debt_count": debt_count,
         "whatsapp_msg": msg,
+        "review": to_review,
         "debt_customers": [
             {"name": n, "lak": v["lak"], "thb": v["thb"]}
             for n, v in cust_outstanding.items()

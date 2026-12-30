@@ -197,6 +197,12 @@ def undo_payment(pid):
 def close_day():
     today, rate = _today(), _rate()
     got = money_in(today, today)
+    # Cashier ນັບກ່ອນຈຶ່ງເຫັນຍອດ ແລະ ປິດໄດ້ມື້ລະເທື່ອ, ບໍ່ດັ່ງນັ້ນແກ້ໃຫ້ກົງພາຍຫຼັງໄດ້
+    blind = not current_user.is_accountant()
+    closed = blind and CashCount.query.filter_by(day=today).first() is not None
+    if request.method == "POST" and closed:
+        flash("ມື້ນີ້ປິດຍອດແລ້ວ. ຖ້ານັບຜິດ ໃຫ້ admin ຫຼື accountant ປິດຍອດໃໝ່", "danger")
+        return redirect(url_for("bills.close_day"))
     if request.method == "POST":
         def num(name):
             try:
@@ -206,6 +212,9 @@ def close_day():
             return n if 0 <= n < float("inf") else 0
         c = CashCount(day=today, rate=rate, employee_id=current_user.id, note=request.form.get("note", "").strip(),
                       **{k: num(k) for k in ("opening_lak", "opening_thb", "taken_out", "counted_lak", "counted_thb")})
+        if c.taken_out and not c.note:
+            flash("ເອົາເງິນອອກຈາກລີ້ນຊັກ ຕ້ອງໃສ່ເຫດຜົນ", "danger")
+            return redirect(url_for("bills.close_day"))
         c.expected = c.opening_lak + c.opening_thb * rate + got["cash"] - c.taken_out
         db.session.add(c)
         db.session.commit()
@@ -221,4 +230,4 @@ def close_day():
     quota = float(Setting.get("cashback_daily_quota", "0") or 0)
     opening = quota if quota and not (last and last.day == today) else last.opening_lak if last else 0
     return render_template("bills/close_day.html", got=got, rate=rate, today=today, counts=counts, last=last,
-                           opening=opening, change=change_given(today), spent=spent, lao=LAO)
+                           opening=opening, change=change_given(today), spent=spent, blind=blind, closed=closed, lao=LAO)

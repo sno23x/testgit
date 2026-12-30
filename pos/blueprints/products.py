@@ -1,6 +1,6 @@
 import io, os, uuid
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app, send_file
-from flask_login import login_required
+from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import db, Product, Category, Setting, round_price
 from stock import sync_lots, change_cost, link
@@ -63,6 +63,15 @@ def _bases(product=None):
     """ສິນຄ້າຫຼັກທີ່ເລືອກຜູກໄດ້"""
     q = Product.query.filter(Product.active == True, Product.base_id.is_(None))
     return q.filter(Product.id != (product.id if product else 0)).order_by(Product.name).all()
+
+
+@products_bp.before_request
+def _managers_only():
+    """Cashier ເບິ່ງ ແລະ ຄົ້ນຫາສິນຄ້າໄດ້, ແຕ່ແກ້ລາຄາ, ຕົ້ນທຶນ ຫຼື stock ບໍ່ໄດ້"""
+    view_only = ("products.list_products", "products.api_search", "products.api_check_name")
+    if current_user.is_authenticated and request.endpoint not in view_only and not current_user.can_manage_products():
+        flash("ການແກ້ໄຂສິນຄ້າ ໃຊ້ໄດ້ສະເພາະ admin ຫຼື accountant", "danger")
+        return redirect(url_for("products.list_products"))
 
 
 @products_bp.route("/")

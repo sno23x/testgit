@@ -5,7 +5,7 @@
 """
 import json
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_required
+from flask_login import login_required, current_user
 from models import db, Product, Category, Setting, round_price
 import openpyxl
 
@@ -13,6 +13,13 @@ import_bp = Blueprint("import_data", __name__)
 
 UNIT_PRESETS = ["ອັນ","ຖົງ","ກ",("ໂຕນ","ກິໂລ","ລິດ","ກ່ອງ","ທ່ອນ","ດຳ","ແຜ່ນ","ຄູ່","ເຕ","ດ້ານ","ຫ່ໍ","ຈ່ຽງ")][0:1] + \
     ["ຖົງ","ກ","ໂຕນ","ກິໂລ","ລິດ","ກ່ອງ","ທ່ອນ","ດຳ","ແຜ່ນ","ຄູ່","ເຕ","ດ້ານ","ຫ່ໍ","ຈ່ຽງ"]
+
+
+@import_bp.before_request
+def _managers_only():
+    if current_user.is_authenticated and not current_user.can_manage_products():
+        flash("ການນຳເຂົ້າ Excel ໃຊ້ໄດ້ສະເພາະ admin ຫຼື accountant", "danger")
+        return redirect(url_for("products.list_products"))
 
 
 @import_bp.route("/products", methods=["GET", "POST"])

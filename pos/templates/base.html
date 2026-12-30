@@ -59,7 +59,6 @@
           {% include 'icons/cash-drawer.svg' %}ປິດຍອດປະຈຳວັນ
         </a>
       </li>
-      {% if current_user.can_manage_products() %}
       <li class="nav-item">
         <a href="{{ url_for('products.list_products') }}" class="nav-link {{ 'active' if 'products' in request.endpoint }}">
           {% include 'icons/cardboard-box.svg' %}ສິນຄ້າ / Stock
@@ -70,7 +69,6 @@
           {% include 'icons/download.svg' %}ຮັບສິນຄ້າເຂົ້າ
         </a>
       </li>
-      {% endif %}
       <li class="nav-item">
         <a href="{{ url_for('customers.list_customers') }}" class="nav-link {{ 'active' if 'customers' in request.endpoint }}">
           {% include 'icons/team.svg' %}ລູກຄ້າ

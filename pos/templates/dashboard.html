@@ -10,6 +10,7 @@
   <!-- ວັນນີ້ -->
   <section class="dash-hero">
     <div>
+      {% if current_user.is_accountant() %}
       <div>ຮັບເງິນວັນນີ້</div>
       <div class="dash-big num">{{ n(received.total) }} <small>ກີບ</small></div>
       <div class="dash-pill num">ມື້ວານ {{ n(received_yesterday) }}</div>
@@ -20,6 +21,9 @@
       </div>
       {% if received.delivery %}<div class="mt-2">ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ <b class="num">{{ n(received.delivery) }}</b></div>{% endif %}
       {% if received.refund %}<div class="mt-1">ຫັກເງິນທີ່ຄືນລູກຄ້າແລ້ວ <b class="num">{{ n(received.refund) }}</b></div>{% endif %}
+      {% else %}
+      <div>ສະບາຍດີ {{ current_user.name }}</div>
+      {% endif %}
       <div class="dash-mini">
         <span>ບິນວັນນີ້<b>{{ bills_today }}</b></span>
         <span>ຈັດສົ່ງວັນນີ້<b class="num">{{ n(debt_today) }}</b></span>
@@ -49,10 +53,11 @@
       </ul>
     </section>
 
+    {% if current_user.is_accountant() %}
     <!-- ວິທີຊຳລະເດືອນນີ້ -->
     {% set parts = ['ເງິນສົດ', 'ໂອນເງິນ', 'ຈັດສົ່ງ'] %}
     <section class="card">
-      <div class="dash-head"><h2>ຍອດຂາຍເດືອນນີ້</h2>{% if current_user.is_accountant() %}<a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a>{% endif %}</div>
+      <div class="dash-head"><h2>ຍອດຂາຍເດືອນນີ້</h2><a href="{{ url_for('reports.index', view='monthly') }}">ເບິ່ງລາຍງານ</a></div>
       <div class="px-3 dash-num num">{{ n(month_split|sum) }} <small>ກີບ</small></div>
       {% if month_split|sum %}
       <div class="pay-split" aria-hidden="true">
@@ -65,6 +70,7 @@
         {% endfor %}
       </ul>
     </section>
+    {% endif %}
   </div>
 
   <div>
@@ -90,7 +96,7 @@
     <section class="card">
       <div class="dash-head">
         <h2>ສິນຄ້າຕ້ອງສັ່ງເພີ່ມ</h2>
-        {% if current_user.can_manage_products() and low_stock %}<a href="{{ url_for('products.list_products', stock='low') }}">ທັງໝົດ {{ low_stock|length }}</a>{% endif %}
+        {% if low_stock %}<a href="{{ url_for('products.list_products', stock='low') }}">ທັງໝົດ {{ low_stock|length }}</a>{% endif %}
       </div>
       <ul class="dash-list">
         {% for p in low_stock[:6] %}

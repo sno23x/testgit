@@ -25,10 +25,11 @@
       </div>
       <ul class="dash-list pt-2">
         {% for i in s.items %}
-        <li><span>{{ i.product.name }}<br><span class="dash-lbl">{{ qty(i.qty) }} {{ i.product.unit }} × {{ k(i.unit_price) }}</span></span><strong class="num">{{ k(i.subtotal) }}</strong></li>
+        <li><span>{{ i.product.name }}<br><span class="dash-lbl">{{ qty(i.qty) }} {{ i.product.unit }} × {{ k(i.unit_price) }}{% if i.list_price and i.unit_price < i.list_price - 0.5 %} <span class="text-danger">(ປົກກະຕິ {{ k(i.list_price) }})</span>{% endif %}</span></span><strong class="num">{{ k(i.subtotal) }}</strong></li>
         {% endfor %}
         {% if s.discount %}<li><span>ສ່ວນຫຼຸດ</span><strong class="num">−{{ k(s.discount) }}</strong></li>{% endif %}
         <li><b>ລວມ</b><strong class="fs-5 num">{{ k(s.total) }} ກີບ{% if s.currency == 'THB' %} <span class="text-muted fw-normal fs-6">฿{{ "{:,.2f}".format(s.total / rate) }}</span>{% endif %}</strong></li>
+        {% if s.approver %}<li><span class="text-muted">ອະນຸມັດຂາຍຕ່ຳກວ່າລາຄາ: {{ s.approver.name }}</span></li>{% endif %}
         {% if s.payment_type == 'mixed' %}<li><span class="text-muted">ຕອນຂາຍ: ໂອນ {{ k(s.transfer_part) }}, ທີ່ເຫຼືອເປັນເງິນສົດ</span></li>{% endif %}
         {% if left %}<li><b class="text-danger">ຍັງຄ້າງ</b><strong class="fs-5 text-danger num">{{ k(left) }} ກີບ</strong></li>{% endif %}
         {% if s.note %}<li><span class="text-muted">ໝາຍເຫດ: {{ s.note }}</span></li>{% endif %}
