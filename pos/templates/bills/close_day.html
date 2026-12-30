@@ -16,11 +16,11 @@
       <div class="px-3 pb-3">
         <label class="form-label mt-2">ເງິນທອນຕອນເປີດຮ້ານ</label>
         <div class="d-grid gap-2" style="grid-template-columns:1.4fr 1fr;">
-          {{ money('opening_lak', 'ເງິນທອນຕອນເປີດຮ້ານ', 'ກີບ', last.opening_lak|int if last and last.opening_lak else '') }}
+          {{ money('opening_lak', 'ເງິນທອນຕອນເປີດຮ້ານ', 'ກີບ', opening|int if opening else '') }}
           {{ money('opening_thb', 'ເງິນທອນຕອນເປີດຮ້ານ', 'ບາດ', last.opening_thb|int if last and last.opening_thb else '') }}
         </div>
         <ul class="dash-list px-0 pt-2 pb-0">
-          <li><span>+ ຂາຍເປັນເງິນສົດ</span><strong class="num">{{ k(got.sales.cash) }}</strong></li>
+          <li><span>+ ຂາຍເປັນເງິນສົດ<br><span class="dash-lbl">ທອນໃຫ້ລູກຄ້າໄປແລ້ວ {{ k(change) }} (ຫັກຢູ່ໃນຍອດນີ້ແລ້ວ)</span></span><strong class="num">{{ k(got.sales.cash) }}</strong></li>
           <li><span>+ ເງິນສົດຈາກບິນຈັດສົ່ງ</span><strong class="num">{{ k(got.collected.cash) }}</strong></li>
           <li><span>− ຄືນເງິນສົດໃຫ້ລູກຄ້າ</span><strong class="num">{{ k(got.refunded.cash) }}</strong></li>
           <li><label for="taken_out">− ເອົາເງິນອອກຈາກລີ້ນຊັກ{% if spent %}<br><span class="dash-lbl">ລາຍຈ່າຍທີ່ບັນທຶກມື້ນີ້ {{ k(spent) }}</span>{% endif %}</label>

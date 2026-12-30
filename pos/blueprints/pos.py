@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price
 from blueprints.payroll import advance_left
 from stock import sell
-from money import receive, money_in, METHODS
+from money import receive, money_in, change_given, METHODS
 
 pos_bp = Blueprint("pos", __name__)
 
@@ -526,13 +526,7 @@ def cashback_set():
 @pos_bp.route("/cashback-status")
 @login_required
 def cashback_status():
-    from sqlalchemy import func as sqlfunc
-    today = date.today()
-    used = db.session.query(sqlfunc.sum(Sale.change_amount)).filter(
-        func.date(Sale.created_at) == today,
-        Sale.payment_type.in_(["cash", "mixed"]),
-        Sale.voided == False,
-    ).scalar() or 0.0
+    used      = change_given(datetime.now(_TZ_LAO).date())
     quota     = float(Setting.get("cashback_daily_quota", "0"))
     remaining = max(0.0, quota - used) if quota > 0 else None
     return jsonify({"used": used, "quota": quota, "remaining": remaining})

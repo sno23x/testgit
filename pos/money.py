@@ -33,6 +33,13 @@ def day_start(day):
     return datetime.combine(day, datetime.min.time()) - timedelta(hours=7)
 
 
+def change_given(day):
+    """ເງິນທອນທີ່ໃຫ້ລູກຄ້າໃນມື້ນັ້ນ (ເວລາລາວ). ຍອດບິນບໍ່ລວມເງິນທອນຢູ່ແລ້ວ, ໃຊ້ສະແດງ ແລະ ແຈ້ງເຕືອນວົງເງິນ"""
+    return db.session.query(func.sum(Sale.change_amount)).filter(
+        Sale.voided == False, Sale.payment_type.in_(["cash", "mixed"]),
+        Sale.created_at >= day_start(day), Sale.created_at < day_start(day + timedelta(days=1))).scalar() or 0
+
+
 def money_in(first, last):
     """ເງິນທີ່ຮັບແທ້ ແຕ່ວັນທີ first ຫາ last (ເວລາລາວ), ແຍກເງິນສົດ ແລະ ໂອນ:
     ບິນທີ່ຈ່າຍທັນທີ + ເງິນທີ່ເກັບຈາກບິນຈັດສົ່ງຕາມວັນທີ່ຮັບ - ເງິນທີ່ຄືນລູກຄ້າຕາມວັນທີ່ຄືນ."""

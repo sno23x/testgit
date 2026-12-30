@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from models import db, Sale, SaleReturn, BillLog, CashCount, Customer, DebtPayment, Expense, Setting
-from money import money_in, day_start, METHODS
+from money import money_in, change_given, day_start, METHODS
 from stock import unsell
 
 bills_bp = Blueprint("bills", __name__)
@@ -216,5 +216,9 @@ def close_day():
     if current_user.is_accountant():
         spent = db.session.query(db.func.sum(Expense.amount)).filter(Expense.date == today).scalar() or 0
     counts = CashCount.query.order_by(CashCount.id.desc()).limit(30).all()
-    return render_template("bills/close_day.html", got=got, rate=rate, today=today, counts=counts,
-                           last=counts[0] if counts else None, spent=spent, lao=LAO)
+    last = counts[0] if counts else None
+    # ເງິນເປີດຮ້ານ: ທີ່ໃສ່ໄວ້ແລ້ວມື້ນີ້ > ວົງເງິນທອນໃນການຕັ້ງຄ່າ > ຂອງເທື່ອກ່ອນ
+    quota = float(Setting.get("cashback_daily_quota", "0") or 0)
+    opening = quota if quota and not (last and last.day == today) else last.opening_lak if last else 0
+    return render_template("bills/close_day.html", got=got, rate=rate, today=today, counts=counts, last=last,
+                           opening=opening, change=change_given(today), spent=spent, lao=LAO)
