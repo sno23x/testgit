@@ -7,12 +7,16 @@ function receiptHtml(b, shop) {
   const c = b.customer, name = esc(c ? c.name : 'ລູກຄ້າທົ່ວໄປ');
   const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payment_type]
     || 'ຈັດສົ່ງ' + (!b.paid_by || b.left >= b.total ? '' : b.left > 0 ? ` (ຍັງຄ້າງ ${m(b.left)}${sym})` : ` (ຈ່າຍແລ້ວ${b.paid_by.length ? ' ' + b.paid_by.join(' + ') : ''})`);
+  // ບິນຈັດສົ່ງ: ລາຍນ້ຳບອກວ່າຈ່າຍຄົບແລ້ວ ຫຼື ຍັງ (ບິນເກົ່າທີ່ຮັບເງິນຜ່ານ Telegram ເປັນ cash/transfer ແຕ່ມີ paid_by)
+  const delivery = b.payment_type === 'debt' || (b.paid_by || []).length > 0;
+  const mark = b.voided ? ['void', 'ຍົກເລີກ'] : delivery ? (b.left <= 0 || b.payment_type !== 'debt' ? ['paid', 'ຈ່າຍແລ້ວ'] : ['delivery', 'ຈັດສົ່ງ'])
+    : b.copy ? ['', 'ສຳເນົາ'] : null;
   const td = 'style="text-align:center;"';
   let blank = '';
   for (let i = b.items.length + 1; i <= shop.rows; i++) blank += `<tr class="empty"><td ${td}>${i}</td>${'<td></td>'.repeat(6)}</tr>`;
 
   return `
-  ${b.voided ? '<div class="watermark void">ຍົກເລີກ</div>' : b.copy ? '<div class="watermark">ສຳເນົາ</div>' : ''}
+  ${mark ? `<div class="watermark ${mark[0]}">${mark[1]}</div>` : ''}
   <div class="header">
     <div class="shop-info">
       <div class="shop-name">${esc(shop.name)}</div>
@@ -93,14 +97,15 @@ function setFormat(fmt) {
   document.getElementById('btn-th').classList.toggle('active', fmt === 'thermal');
   document.getElementById('dyn-page').textContent = `@page { size: ${fmt === 'thermal' ? '80mm auto' : 'A5 portrait'}; margin: 0; }`;
 }
-// iPad / iPhone: Safari ໃສ່ລິ້ງ ແລະ ວັນທີໃສ່ຂອບເຈ້ຍ ແລະ ປິດບໍ່ໄດ້ → ສ້າງ PDF ແລ້ວພິມຈາກໜ້າແບ່ງປັນ
+// iPad / iPhone: Safari ໃສ່ລິ້ງ ແລະ ວັນທີໃສ່ຂອບເຈ້ຍ ແລະ ປິດບໍ່ໄດ້ → ສົ່ງຮູບເຕັມໜ້າ A5 ໃຫ້ແອັບເຄື່ອງພິມ
+// (ໃຊ້ຮູບ ບໍ່ແມ່ນ PDF ເພາະ Epson iPrint ພິມ PDF ເປັນ A4 ຢ່າງດຽວ)
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 async function doPrint(fmt) {
   setFormat(fmt);
   if (IOS) {
     try {
-      const file = new File([await billPdf(fmt)], document.title.replace('ໃບບິນ ', 'Bill_') + '.pdf', { type: 'application/pdf' });
+      const file = new File([await billImage(fmt, 'as-page')], document.title.replace('ໃບບິນ ', 'Bill_') + '_print.jpg', { type: 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
     } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -121,7 +126,7 @@ async function embeddedFonts() {
 }
 
 // as: 'as-image' = ຕັດແຖວເປົ່າອອກ (ສົ່ງ WhatsApp), 'as-page' = ເຕັມໜ້າຄືຕອນພິມ
-async function billCanvas(fmt, as) {
+async function billImage(fmt, as = 'as-image') {
   const page = document.getElementById('page'), thermal = fmt === 'thermal';
   // ວັດຂະໜາດໃນຮູບແບບທີ່ເລືອກ ໂດຍບໍ່ມີແຖວເປົ່າ ແລ້ວປ່ຽນຄືນທັນທີ
   const was = document.body.className;
@@ -154,27 +159,7 @@ async function billCanvas(fmt, as) {
     g.drawImage(img, 0, 0, c.width, c.height);
     await new Promise(ok => setTimeout(ok, 120));
   }
-  return { jpg: await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92)), w, h, pxW: c.width, pxH: c.height };
-}
-const billImage = async fmt => (await billCanvas(fmt, 'as-image')).jpg;
-
-// PDF 1 ໜ້າ ທີ່ມີຮູບໃບບິນ: ຂະໜາດເຈ້ຍ A5 ຫຼື 80mm ພໍດີ
-async function billPdf(fmt) {
-  const b = await billCanvas(fmt, 'as-page'), pt = 72 / 96, mm = 72 / 25.4;
-  const W = (fmt === 'thermal' ? 80 : 148) * mm, H = Math.max(b.h * pt, fmt === 'thermal' ? 0 : 210 * mm);
-  const w = b.w * pt, h = b.h * pt, n = v => v.toFixed(2);
-  const draw = `q ${n(w)} 0 0 ${n(h)} ${n((W - w) / 2)} ${n(H - h)} cm /I Do Q`;
-  const parts = ['%PDF-1.4\n'], at = [];
-  const size = () => parts.reduce((s, p) => s + (p.size ?? p.length), 0);
-  const obj = (...body) => { at.push(size()); parts.push(`${at.length} 0 obj\n`, ...body, '\nendobj\n'); };
-  obj('<</Type/Catalog/Pages 2 0 R>>');
-  obj('<</Type/Pages/Kids[3 0 R]/Count 1>>');
-  obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${n(W)} ${n(H)}]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>`);
-  obj(`<</Length ${draw.length}>>stream\n${draw}\nendstream`);
-  obj(`<</Type/XObject/Subtype/Image/Width ${b.pxW}/Height ${b.pxH}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.jpg.size}>>stream\n`, b.jpg, '\nendstream');
-  const xref = size();
-  parts.push(`xref\n0 6\n0000000000 65535 f \n${at.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
-  return new Blob(parts, { type: 'application/pdf' });
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .92));
 }
 
 async function saveImage(fmt, btn) {

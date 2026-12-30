@@ -64,7 +64,7 @@ const openReceive = (() => {
         ${method === 'cash' && change > 0.005 ? `<div class="fs-5 fw-bold mt-2">ທອນ ${money(change, bill.thb)}</div>` : ''}
         <div class="mt-1 fw-semibold ${r.left > 0 ? 'text-danger' : 'text-success'}">${r.left > 0 ? 'ຍັງຄ້າງ ' + money(r.left, bill.thb) : 'ບິນນີ້ຈ່າຍຄົບແລ້ວ'}</div>
         <div class="d-flex gap-2 justify-content-center mt-4">
-          <a class="btn btn-outline-secondary" href="/pos/receipt/${bill.id}${bill.thb ? '?currency=THB' : ''}" target="_blank">ເປີດໃບບິນ</a>
+          <a class="btn btn-outline-secondary" href="/pos/receipt/${bill.id}${bill.thb ? '?currency=THB' : ''}" target="_blank"><i class="bi bi-printer me-1"></i>ພິມໃບບິນ</a>
           <button type="button" class="btn btn-success" data-bs-dismiss="modal">ສຳເລັດ</button>
         </div>`;
       show('rcDone');
