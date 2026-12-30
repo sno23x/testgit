@@ -26,7 +26,7 @@ def approve(admin, seller, total, normal):
 
 
 def approver_of(token, seller, total, normal, max_age=600):
-    """ຄືນ id ຂອງ admin ທີ່ອະນຸມັດ ຫຼື None ຖ້າໃບອະນຸມັດບໍ່ກົງກັບບິນນີ້"""
+    """ຄືນ id ຂອງ admin ທີ່ອະນຸມັດ ຫຼື None ຖ້າໃບອະນຸມັດບໍ່ຕົງກັບບິນນີ້"""
     try:
         admin_id, seller_id, ok_total, ok_normal = _signer().loads(token or "", max_age=max_age)
     except (BadSignature, ValueError, TypeError):

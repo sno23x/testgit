@@ -197,7 +197,7 @@ def undo_payment(pid):
 def close_day():
     today, rate = _today(), _rate()
     got = money_in(today, today)
-    # Cashier ນັບກ່ອນຈຶ່ງເຫັນຍອດ ແລະ ປິດໄດ້ມື້ລະເທື່ອ, ບໍ່ດັ່ງນັ້ນແກ້ໃຫ້ກົງພາຍຫຼັງໄດ້
+    # Cashier ນັບກ່ອນຈຶ່ງເຫັນຍອດ ແລະ ປິດໄດ້ມື້ລະເທື່ອ, ບໍ່ດັ່ງນັ້ນແກ້ໃຫ້ຕົງພາຍຫຼັງໄດ້
     blind = not current_user.is_accountant()
     closed = blind and CashCount.query.filter_by(day=today).first() is not None
     if request.method == "POST" and closed:
@@ -218,7 +218,7 @@ def close_day():
         c.expected = c.opening_lak + c.opening_thb * rate + got["cash"] - c.taken_out
         db.session.add(c)
         db.session.commit()
-        flash("ປິດຍອດແລ້ວ: " + ("ເງິນກົງກັບລະບົບ" if abs(c.diff) < 1 else
+        flash("ປິດຍອດແລ້ວ: " + ("ເງິນຕົງກັບລະບົບ" if abs(c.diff) < 1 else
               f"ເງິນ{'ເກີນ' if c.diff > 0 else 'ຂາດ'} {abs(c.diff):,.0f} ກີບ"), "success" if abs(c.diff) < 1 else "warning")
         return redirect(url_for("bills.close_day"))
     spent = None

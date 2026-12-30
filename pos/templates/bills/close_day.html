@@ -39,7 +39,7 @@
           {{ money('counted_thb', 'ນັບໄດ້ແທ້', 'ບາດ') }}
         </div>
         <div class="dash-lbl mt-1">1 ບາດ = {{ k(rate) }} ກີບ</div>
-        {% if blind %}<p class="my-3">ນັບເງິນໃຫ້ຄົບກ່ອນບັນທຶກ. ບັນທຶກແລ້ວຈຶ່ງເຫັນວ່າກົງ, ຂາດ ຫຼື ເກີນ ແລະ <b>ແກ້ບໍ່ໄດ້ອີກ</b>.</p>
+        {% if blind %}<p class="my-3">ນັບເງິນໃຫ້ຄົບກ່ອນບັນທຶກ. ບັນທຶກແລ້ວຈຶ່ງເຫັນວ່າຕົງ, ຂາດ ຫຼື ເກີນ ແລະ <b>ແກ້ບໍ່ໄດ້ອີກ</b>.</p>
         {% else %}<div id="diff" class="fs-5 fw-bold my-2" role="status" style="min-height:1.6em;"></div>{% endif %}
         <input type="text" name="note" id="note" class="form-control mb-3" placeholder="ໝາຍເຫດ (ຖ້າມີ)" aria-label="ໝາຍເຫດ"/>
         <button class="btn btn-success btn-lg w-100">ບັນທຶກການປິດຍອດ</button>
@@ -62,7 +62,7 @@
         {% for c in counts %}
         <li><span>{{ c.day.strftime('%d/%m/%Y') }} <span class="dash-lbl">{{ (c.created_at + lao).strftime('%H:%M') }} · {{ c.employee.name if c.employee else '-' }}</span>
             <br><span class="dash-lbl">ຄວນມີ {{ k(c.expected) }} · ນັບໄດ້ {{ k(c.expected + c.diff) }}{% if c.taken_out %} · ເອົາອອກ {{ k(c.taken_out) }}{% endif %}{% if c.note %}<br>{{ c.note }}{% endif %}</span></span>
-          <span class="badge {{ 'tone-ok' if c.diff|abs < 1 else 'tone-warn' if c.diff > 0 else 'tone-bad' }}">{% if c.diff|abs < 1 %}ກົງ{% else %}{{ 'ເກີນ' if c.diff > 0 else 'ຂາດ' }} {{ k(c.diff|abs) }}{% endif %}</span></li>
+          <span class="badge {{ 'tone-ok' if c.diff|abs < 1 else 'tone-warn' if c.diff > 0 else 'tone-bad' }}">{% if c.diff|abs < 1 %}ຕົງ{% else %}{{ 'ເກີນ' if c.diff > 0 else 'ຂາດ' }} {{ k(c.diff|abs) }}{% endif %}</span></li>
         {% else %}
         <li class="text-muted">ຍັງບໍ່ເຄີຍປິດຍອດ</li>
         {% endfor %}
@@ -85,7 +85,7 @@ function count() {
   const out = document.getElementById('diff'), typed = form.counted_lak.value || form.counted_thb.value;
   const diff = n('counted_lak') + n('counted_thb') * RATE - expected;
   out.className = 'fs-5 fw-bold my-2 ' + (Math.abs(diff) < 1 ? 'text-success' : diff > 0 ? 'text-warning' : 'text-danger');
-  out.textContent = !typed ? '' : Math.abs(diff) < 1 ? 'ເງິນກົງກັບລະບົບ' : (diff > 0 ? 'ເງິນເກີນ ' : 'ເງິນຂາດ ') + show(Math.abs(diff)) + ' ກີບ';
+  out.textContent = !typed ? '' : Math.abs(diff) < 1 ? 'ເງິນຕົງກັບລະບົບ' : (diff > 0 ? 'ເງິນເກີນ ' : 'ເງິນຂາດ ') + show(Math.abs(diff)) + ' ກີບ';
 }
 form.addEventListener('input', count);
 count();
