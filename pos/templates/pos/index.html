@@ -224,7 +224,7 @@
         </div>
         <div class="d-flex justify-content-between align-items-center p-3 rounded mb-3 border border-success"
              id="pm-change-row">
-          <span class="fw-bold fs-4"><i class="bi bi-arrow-return-left me-1"></i>ເງິນທອນ</span>
+          <span class="fw-bold fs-4"><i class="bi bi-arrow-return-left me-1"></i><span id="pm-change-label">ເງິນທອນ</span></span>
           <span class="fw-bold fs-2 text-success" id="pm-change">0 ກີບ</span>
         </div>
         <div id="pm-quota-row" class="d-none small rounded p-2 mb-1 border">
@@ -436,20 +436,20 @@ let pmCbStatus = null;
 function pmCalc() {
   const totalLAK = pmDue();
   const paid = parseFloat(document.getElementById('pm-paid').value) || 0;
-  const rate = rateVal || LAK_RATE;
-  let change, changeText;
-  if (pmCurrency === 'THB') {
-    const totalTHB = totalLAK / rate;
-    change = Math.max(0, paid - totalTHB);
-    changeText = '฿' + change.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  } else {
-    change = Math.max(0, paid - totalLAK);
-    changeText = Number(change).toLocaleString() + ' ກີບ';
-  }
-  const row = document.getElementById('pm-change-row');
-  document.getElementById('pm-change').textContent = changeText;
-  row.classList.toggle('border-success', change > 0);
-  row.classList.toggle('border-secondary', change <= 0);
+  const rate = rateVal || LAK_RATE, thb = pmCurrency === 'THB';
+  const due = thb ? Math.floor(totalLAK / rate * 100) / 100 : totalLAK;      // ຄືກັບ confirmPayment
+  const short = due - paid, isShort = short >= (thb ? 0.005 : 0.5);
+  const change = Math.max(0, paid - (thb ? totalLAK / rate : totalLAK)), show = isShort ? short : change;
+  const row = document.getElementById('pm-change-row'), out = document.getElementById('pm-change');
+  document.getElementById('pm-change-label').textContent = isShort ? 'ຍັງຂາດ' : 'ເງິນທອນ';
+  out.textContent = thb ? '฿' + show.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+    : Number(show).toLocaleString() + ' ກີບ';
+  row.classList.toggle('text-danger', isShort);
+  out.classList.toggle('text-danger', isShort);
+  out.classList.toggle('text-success', !isShort);
+  row.classList.toggle('border-danger', isShort);
+  row.classList.toggle('border-success', !isShort && change > 0);
+  row.classList.toggle('border-secondary', !isShort && change <= 0);
   const changeLAK = pmCurrency === 'THB' ? change * rate : change;
   if (pmCbStatus) pmCheckQuotaWarn(pmCbStatus, changeLAK);
 }

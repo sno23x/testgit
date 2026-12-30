@@ -27,6 +27,9 @@ def _notify_debt_paid(sale, payment, rate):
     def fmt(lak):
         return f"฿{lak / rate:,.2f} ບາດ" if is_thb else f"{lak:,.0f} ກີບ"
 
+    def cell(lak):    # ແບບດຽວກັບ total_display ຂອງບິນໃໝ່ ເພື່ອໃຫ້ແຖວໃນ Google Sheets ຄືກັນ
+        return f"฿{lak / rate:,.2f}" if is_thb else f"{lak:,.0f}₭"
+
     customer_name = sale.customer.name if sale.customer else "ລູກຄ້າທົ່ວໄປ"
     now_lao = datetime.now(timezone.utc).astimezone(_TZ_LAO)
     local_dt = sale.created_at.replace(tzinfo=timezone.utc).astimezone(_TZ_LAO)
@@ -55,8 +58,10 @@ def _notify_debt_paid(sale, payment, rate):
         "paid_time": now_lao.strftime("%H:%M"),
         "customer": customer_name,
         "items_summary": items_summary,
-        "sale_total": sale.total,
-        "paid_amount": payment.amount,
+        "sale_total": cell(sale.total),
+        "paid_amount": cell(payment.amount),
+        "sale_total_raw": sale.total,
+        "paid_amount_raw": payment.amount,
         "method": payment.method,
         "received_by": payment.receiver.name,
         "is_fully_paid": is_fully_paid,
