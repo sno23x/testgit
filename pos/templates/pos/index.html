@@ -86,7 +86,7 @@
       <div class="bill-extra">
         <input type="text" id="noteInput" class="form-control form-control-sm" placeholder="ໝາຍເຫດ" aria-label="ໝາຍເຫດ"/>
         <div class="input-group input-group-sm">
-          <input type="number" id="discInput" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="ສ່ວນຫຼຸດ" aria-label="ສ່ວນຫຼຸດທັງບິນ" oninput="recalc(); mirrorCart()"/>
+          <input type="number" data-money id="discInput" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="ສ່ວນຫຼຸດ" aria-label="ສ່ວນຫຼຸດທັງບິນ" oninput="recalc(); mirrorCart()"/>
           <select id="discUnit" class="form-select" aria-label="ໜ່ວຍສ່ວນຫຼຸດ" onchange="recalc(); mirrorCart()"><option value="LAK">₭</option><option value="THB">฿</option><option value="%">%</option></select>
         </div>
       </div>
@@ -206,7 +206,7 @@
           <div class="d-flex gap-3 mt-2 align-items-start">
             <div class="flex-grow-1">
               <label class="form-label" for="pm-transfer">ຍອດໂອນ (<span id="pm-transfer-cur">ກີບ</span>)</label>
-              <input type="number" id="pm-transfer" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="0" oninput="pmTransferChanged()" onchange="pmMirror()"/>
+              <input type="number" data-money id="pm-transfer" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="0" oninput="pmTransferChanged()" onchange="pmMirror()"/>
               <div class="mt-2">ເງິນສົດທີ່ຕ້ອງຮັບ <strong id="pm-due" class="num text-nowrap"></strong></div>
             </div>
             {% if shop_qr %}<img src="{{ shop_qr }}" alt="QR ກີບ" id="pm-qr-lak" class="qr-img rounded border" style="width:104px;height:104px;object-fit:contain;background:#fff;"/>{% endif %}
@@ -219,7 +219,7 @@
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold" id="pm-paid-label">ລູກຄ້າຈ່າຍສົດ (ກີບ)</label>
-          <input type="number" id="pm-paid" class="form-control form-control-lg fw-bold text-center"
+          <input type="number" data-money id="pm-paid" class="form-control form-control-lg fw-bold text-center"
                  min="0" step="1000" oninput="pmCalc()"/>
         </div>
         <div class="d-flex justify-content-between align-items-center p-3 rounded mb-3 border border-success"
@@ -252,7 +252,7 @@
         <div id="pm-quota-edit" class="d-none mt-1 p-2 border rounded bg-body-secondary small">
           <div class="fw-semibold mb-1">ຕັ້ງວົງເງິນທອນ / ວັນ (ກີບ)</div>
           <div class="input-group input-group-sm">
-            <input type="number" id="pm-quota-input" class="form-control" min="0" step="10000"
+            <input type="number" data-money id="pm-quota-input" class="form-control" min="0" step="10000"
                    placeholder="0 = ບໍ່ຈຳກັດ"/>
             <button type="button" class="btn btn-primary" onclick="saveQuota()">ບັນທຶກ</button>
             <button type="button" class="btn btn-outline-secondary" onclick="cancelQuotaEdit()">ຍົກເລີກ</button>
@@ -724,7 +724,7 @@ function renderCart(silent = false) {
       <div class="sub">
         <input type="number" class="in-qty" value="${it.qty}" min="0.01" step="any" onchange="updateQty(${idx}, this.value)" aria-label="ຈຳນວນ"/>
         <span>${esc(it.unit)} ×</span>
-        <input type="number" class="in-price ${changed ? 'changed' : ''}" value="${it.unit_price}" min="0" step="any" onchange="updatePrice(${idx}, this.value)" aria-label="ລາຄາຕໍ່ໜ່ວຍ"/>
+        <input type="number" data-money class="in-price ${changed ? 'changed' : ''}" value="${it.unit_price}" min="0" step="any" onchange="updatePrice(${idx}, this.value)" aria-label="ລາຄາຕໍ່ໜ່ວຍ"/>
         ${changed ? `<button class="line-btn" onclick="resetPrice(${idx})" title="ກັບເປັນລາຄາເດີມ" aria-label="ກັບເປັນລາຄາເດີມ"><i class="bi bi-arrow-counterclockwise"></i></button>` : ''}
         <button class="line-btn ms-auto" onclick="removeItem(${idx})" title="ເອົາອອກ" aria-label="ເອົາອອກ"><i class="bi bi-x-lg"></i></button>
       </div>

@@ -31,7 +31,7 @@
               <input type="number" id="manualQty" class="form-control form-control-sm" placeholder="ຈຳນວນ" value="1" min="0.01"/>
             </div>
             <div class="col-4 col-sm-2">
-              <input type="number" id="manualPrice" class="form-control form-control-sm" placeholder="ລາຄາ" min="0"/>
+              <input type="number" data-money id="manualPrice" class="form-control form-control-sm" placeholder="ລາຄາ" min="0"/>
             </div>
             <div class="col-12 col-sm-1">
               <button class="btn btn-outline-primary btn-sm w-100" onclick="addManual()"><i class="bi bi-plus-lg"></i></button>
@@ -104,7 +104,7 @@
         </div>
         <div class="d-flex gap-2 align-items-center mb-2">
           <label class="form-label small fw-semibold mb-0 text-nowrap">ສ່ວນຫຼຸດ:</label>
-          <input type="number" id="discountInput" class="form-control form-control-sm"
+          <input type="number" data-money id="discountInput" class="form-control form-control-sm"
                  value="{{ edit_qt.discount|int if edit_qt else 0 }}" min="0" step="1000" oninput="renderItems()"/>
           <span class="small text-muted">ກີບ</span>
         </div>
@@ -226,7 +226,7 @@ function renderItems() {
              oninput="updateQty(${i},this.value)"/>
     </td>
     <td style="min-width:90px;">
-      <input type="number" class="form-control form-control-sm text-end" value="${it.unit_price}" min="0" step="1000"
+      <input type="number" data-money class="form-control form-control-sm text-end" value="${it.unit_price}" min="0" step="1000"
              oninput="updatePrice(${i},this.value)"/>
     </td>
     <td class="text-end small fw-semibold text-nowrap">${Number(it.subtotal).toLocaleString()}</td>

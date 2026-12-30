@@ -113,7 +113,7 @@
               </label>
               <div class="input-group">
                 <span class="input-group-text">฿</span>
-                <input type="number" id="cost_price_thb" name="cost_price_thb"
+                <input type="number" data-money id="cost_price_thb" name="cost_price_thb"
                        class="form-control" step="0.01" min="0"
                        placeholder="0.00" oninput="calcCostKip()"/>
               </div>
@@ -122,7 +122,7 @@
             <div class="col-6">
               <label class="form-label fw-semibold">ຕົ້ນທຶນ (ກີບ)</label>
               <div class="input-group">
-                <input type="number" name="cost_price" id="cost_price"
+                <input type="number" data-money name="cost_price" id="cost_price"
                        class="form-control" step="1" min="0"
                        value="{{ product.cost_price if product else 0 }}"
                        oninput="calcThbFromCostKip()"/>
@@ -139,7 +139,7 @@
               </label>
               <div class="input-group">
                 <span class="input-group-text">฿</span>
-                <input type="number" name="price_thb" id="price_thb" class="form-control" step="0.01" min="0"
+                <input type="number" data-money name="price_thb" id="price_thb" class="form-control" step="0.01" min="0"
                        value="{{ product.price_thb if product and product.price_thb else '' }}"
                        placeholder="0.00" oninput="calcKip()"/>
               </div>
@@ -150,7 +150,7 @@
                 ລາຄາຂາຍ (ກີບ) <span class="text-danger">*</span>
               </label>
               <div class="input-group">
-                <input type="number" name="sell_price" id="sell_price" class="form-control" step="1" min="0"
+                <input type="number" data-money name="sell_price" id="sell_price" class="form-control" step="1" min="0"
                        value="{{ product.sell_price if product else 0 }}"
                        placeholder="0"
                        oninput="calcThbFromKip()"/>

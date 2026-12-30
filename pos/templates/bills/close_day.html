@@ -4,7 +4,7 @@
 
 {% macro k(v) %}{{ "{:,.0f}".format(v) }}{% endmacro %}
 {% macro money(name, label, unit, value='') %}
-<div class="input-group"><input type="number" name="{{ name }}" id="{{ name }}" value="{{ value }}" min="0" step="any" inputmode="decimal" class="form-control num text-end" placeholder="0" aria-label="{{ label }} {{ unit }}"/><span class="input-group-text">{{ unit }}</span></div>
+<div class="input-group"><input type="number" data-money name="{{ name }}" id="{{ name }}" value="{{ value }}" min="0" step="any" inputmode="decimal" class="form-control num text-end" placeholder="0" aria-label="{{ label }} {{ unit }}"/><span class="input-group-text">{{ unit }}</span></div>
 {% endmacro %}
 
 {% block content %}

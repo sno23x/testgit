@@ -68,12 +68,12 @@
           <div class="row g-3 mb-4" id="monthlyFields" {% if cur_pay_type == 'daily' %} style="display:none;"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ເງິນເດືອນພື້ນຖານ (ກີບ)</label>
-              <input type="number" name="base_salary" class="form-control" min="0" step="1000"
+              <input type="number" data-money name="base_salary" class="form-control" min="0" step="1000"
                      value="{{ employee.base_salary if employee else 0 }}"/>
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ອັດຕາ OT ຕໍ່ຊົ່ວໂມງ (ກີບ)</label>
-              <input type="number" name="ot_rate" class="form-control" min="0" step="1000"
+              <input type="number" data-money name="ot_rate" class="form-control" min="0" step="1000"
                      value="{{ employee.ot_rate if employee else 0 }}"/>
             </div>
           </div>
@@ -81,7 +81,7 @@
           <div class="row g-3 mb-4" id="dailyFields" {% if cur_pay_type != 'daily' %} style="display:none;"{% endif %}>
             <div class="col-6">
               <label class="form-label fw-semibold">ຄ່າແຮງລາຍວັນ (ກີບ/ວັນ)</label>
-              <input type="number" name="daily_rate" class="form-control" min="0" step="1000"
+              <input type="number" data-money name="daily_rate" class="form-control" min="0" step="1000"
                      value="{{ employee.daily_rate if employee else 0 }}"/>
               <div class="form-text text-warning">
                 <i class="bi bi-info-circle me-1"></i>ຈ່າຍທັນທີຕອນບັນທຶກການເຂົ້າວຽກ

@@ -82,7 +82,7 @@ a { text-underline-offset: 3px; }
 a:not(.btn):not(.nav-link):not(:hover) { text-decoration: none; }
 code { color: var(--muted); font-size: .86em; }
 hr { border-color: var(--line); opacity: 1; }
-.table, input[type="number"], .num { font-variant-numeric: tabular-nums; }
+.table, input[type="number"], [data-money], .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
@@ -510,7 +510,7 @@ textarea.form-control { min-height: 84px; }
 .bill-line input::-webkit-inner-spin-button { display: none; }
 .bill-line input:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .18); }
 .bill-line .in-qty { width: 58px; font-weight: 700; }
-.bill-line .in-price { width: 92px; }
+.bill-line .in-price { width: 104px; }
 .bill-line .in-price.changed { border-color: var(--warn); color: var(--warn); font-weight: 600; }
 .line-btn { width: 34px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .line-btn:hover { background: var(--bad-soft); color: var(--bad); }
@@ -570,7 +570,7 @@ textarea.form-control { min-height: 84px; }
 
 @media (min-width: 992px) and (max-width: 1240px) {
   .pos-app { grid-template-columns: minmax(0, 1fr) 350px; }
-  .bill-line .in-price { width: 80px; }
+  .bill-line .in-price { width: 96px; }
 }
 @media (max-width: 991.98px) {
   .pos-app { display: block; padding-bottom: 72px; }

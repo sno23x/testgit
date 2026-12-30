@@ -15,7 +15,7 @@
           <div class="row g-3">
             <div class="col-6">
               <label class="form-label fw-semibold">ເງິນເດືອນພື້ນຖານ (ກີບ)</label>
-              <input type="number" name="base_salary" class="form-control"
+              <input type="number" data-money name="base_salary" class="form-control"
                      value="{{ rec.base_salary }}" min="0" step="1000" oninput="preview()"/>
             </div>
             <div class="col-3">
@@ -35,22 +35,22 @@
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ອັດຕາ OT / ຊມ (ກີບ)</label>
-              <input type="number" name="ot_rate" class="form-control"
+              <input type="number" data-money name="ot_rate" class="form-control"
                      value="{{ rec.ot_rate }}" min="0" step="1000" oninput="preview()"/>
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ໂບນັດ (ກີບ)</label>
-              <input type="number" name="bonus" class="form-control"
+              <input type="number" data-money name="bonus" class="form-control"
                      value="{{ rec.bonus }}" min="0" step="1000" oninput="preview()"/>
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ຫຼຸດ/ຄ່າປັບ (ກີບ)</label>
-              <input type="number" name="other_deductions" class="form-control"
+              <input type="number" data-money name="other_deductions" class="form-control"
                      value="{{ rec.other_deductions }}" min="0" step="1000" oninput="preview()"/>
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">ເບີກລ່ວງໜ້າ (ກີບ)</label>
-              <input type="number" name="advance_deduction" class="form-control"
+              <input type="number" data-money name="advance_deduction" class="form-control"
                      value="{{ rec.advance_deduction }}" min="0" step="1000" oninput="preview()"/>
             </div>
             <div class="col-12">

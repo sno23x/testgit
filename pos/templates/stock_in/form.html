@@ -109,7 +109,7 @@ function renderItems() {
         </div>
         <div class="col-6">
           <label class="form-label small mb-0">ລາຄາຕົ້ນທຶນ (ກີບ)</label>
-          <input type="number" class="form-control form-control-sm" value="${it.cost_price}" min="0" step="100"
+          <input type="number" data-money class="form-control form-control-sm" value="${it.cost_price}" min="0" step="100"
                  oninput="updateCost(${i}, this.value)"/>
         </div>
       </div>
