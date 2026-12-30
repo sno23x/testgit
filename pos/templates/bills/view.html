@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}ບິນ {{ s.sale_no }}{% endblock %}
+{% block page_title %}ບິນ {{ s.sale_no }}{% endblock %}
+
+{% macro k(v) %}{{ "{:,.0f}".format(v) }}{% endmacro %}
+{% macro qty(v) %}{{ "{:g}".format(v) }}{% endmacro %}
+{% macro at(t) %}{{ (t + lao).strftime('%d/%m/%Y %H:%M') }}{% endmacro %}
+
+{% block content %}
+{% set left = s.debt_remaining if s.payment_type == 'debt' and not s.voided else 0 %}
+{% set badge = ('ຍົກເລີກແລ້ວ', 'tone-bad') if s.voided else s.pay_badge %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{{ url_for('bills.list_bills', day=(s.created_at + lao).date()) }}" class="btn btn-outline-secondary"><i class="bi bi-chevron-left me-1"></i>ລາຍການບິນ</a>
+  <a href="{{ url_for('pos.receipt', sale_id=s.id, **({'currency': 'THB'} if s.currency == 'THB' else {})) }}" target="_blank" class="btn btn-outline-primary"><i class="bi bi-printer me-1"></i>ພິມ / ສົ່ງຮູບ</a>
+  {% if left %}<button class="btn btn-success" onclick="openReceive({{ s.id }})"><i class="bi bi-cash me-1"></i>ຮັບເງິນ</button>{% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <span><b>{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }}</b>{% if s.customer and s.customer.phone %} · {{ s.customer.phone }}{% endif %}
+          <br><span class="small text-muted">{{ at(s.created_at) }} · ຂາຍໂດຍ {{ s.employee.name if s.employee else '-' }}</span></span>
+        <span class="badge {{ badge[1] }}">{{ badge[0] }}</span>
+      </div>
+      <ul class="dash-list pt-2">
+        {% for i in s.items %}
+        <li><span>{{ i.product.name }}<br><span class="dash-lbl">{{ qty(i.qty) }} {{ i.product.unit }} × {{ k(i.unit_price) }}</span></span><strong class="num">{{ k(i.subtotal) }}</strong></li>
+        {% endfor %}
+        {% if s.discount %}<li><span>ສ່ວນຫຼຸດ</span><strong class="num">−{{ k(s.discount) }}</strong></li>{% endif %}
+        <li><b>ລວມ</b><strong class="fs-5 num">{{ k(s.total) }} ກີບ{% if s.currency == 'THB' %} <span class="text-muted fw-normal fs-6">฿{{ "{:,.2f}".format(s.total / rate) }}</span>{% endif %}</strong></li>
+        {% if s.payment_type == 'mixed' %}<li><span class="text-muted">ຕອນຂາຍ: ໂອນ {{ k(s.transfer_part) }}, ທີ່ເຫຼືອເປັນເງິນສົດ</span></li>{% endif %}
+        {% if left %}<li><b class="text-danger">ຍັງຄ້າງ</b><strong class="fs-5 text-danger num">{{ k(left) }} ກີບ</strong></li>{% endif %}
+        {% if s.note %}<li><span class="text-muted">ໝາຍເຫດ: {{ s.note }}</span></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if s.debt_payments %}
+    <div class="card mb-3">
+      <div class="dash-head"><h2>ການຮັບເງິນ</h2></div>
+      <ul class="dash-list">
+        {% for p in s.debt_payments %}
+        <li><span><b class="num">{{ k(p.amount) }}</b> {{ methods.get(p.method, 'ບໍ່ລະບຸວິທີ') }}
+            <br><span class="dash-lbl">{{ at(p.paid_at) }} · {{ p.receiver.name if p.receiver else (p.note or '-') }}</span></span>
+          {% if s.payment_type == 'debt' and not s.voided and can_undo(p.paid_at) %}
+          <form method="post" action="{{ url_for('bills.undo_payment', pid=p.id) }}" class="js-reason" data-ask="ຍົກເລີກການຮັບເງິນ {{ k(p.amount) }} ກີບ ຍ້ອນຫຍັງ?">
+            <input type="hidden" name="reason"/><button class="btn btn-sm btn-outline-danger">ຍົກເລີກ</button>
+          </form>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if s.returns or s.logs %}
+    <div class="card mb-3">
+      <div class="dash-head"><h2>ປະຫວັດການແກ້ໄຂ</h2></div>
+      <ul class="dash-list">
+        {% for r in s.returns %}
+        <li><span>ຮັບຄືນ {{ r.product.name }} {{ qty(r.qty) }} {{ r.product.unit }}
+          <br><span class="dash-lbl">{% if r.refund %}ຄືນເງິນ {{ k(r.refund) }} ({{ methods[r.method] }}){% endif %}{% if r.amount - r.refund > 0.5 %} ຫັກໜີ້ {{ k(r.amount - r.refund) }}{% endif %} · {{ r.reason }}
+          <br>{{ at(r.created_at) }} · {{ r.employee.name if r.employee else '-' }}</span></span></li>
+        {% endfor %}
+        {% for l in s.logs %}
+        <li><span>{{ l.action }}<br><span class="dash-lbl">{{ l.reason }}<br>{{ at(l.created_at) }} · {{ l.employee.name if l.employee else '-' }}</span></span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if not s.voided %}
+    {% if s.items %}
+    <details class="card mb-3 bill-act">
+      <summary><i class="bi bi-arrow-return-left me-2"></i>ຮັບສິນຄ້າຄືນ</summary>
+      <form method="post" action="{{ url_for('bills.return_items', sale_id=s.id) }}" id="returnForm" class="px-3 pb-3">
+        <input type="hidden" name="version" value="{{ s.returns|length }}"/>
+        <p class="text-muted">ໃສ່ຈຳນວນທີ່ລູກຄ້າເອົາມາຄືນ. ສິນຄ້າຈະກັບເຂົ້າ stock.</p>
+        {% for i in s.items %}
+        <label class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span>{{ i.product.name }}<br><span class="dash-lbl">ຊື້ {{ qty(i.qty) }} {{ i.product.unit }}</span></span>
+          <input type="number" name="qty_{{ i.id }}" class="form-control num" style="width:110px;" min="0" max="{{ i.qty }}" step="any" inputmode="decimal" placeholder="0" data-price="{{ i.subtotal / i.qty }}"/>
+        </label>
+        {% endfor %}
+        <input type="text" name="reason" class="form-control my-2" placeholder="ເຫດຜົນ ເຊັ່ນ ຊື້ເກີນ, ຂອງແຕກ" aria-label="ເຫດຜົນ" required/>
+        <div id="returnSum" class="fw-semibold mb-2" style="min-height:1.5em;"></div>
+        <div id="returnMethod" class="d-flex gap-3 mb-3" hidden>
+          <label><input type="radio" name="method" value="cash" class="form-check-input me-1" checked/>ຄືນເປັນເງິນສົດ</label>
+          <label><input type="radio" name="method" value="transfer" class="form-check-input me-1"/>ຄືນເປັນເງິນໂອນ</label>
+        </div>
+        <button class="btn btn-success w-100">ຢືນຢັນຮັບຄືນ</button>
+      </form>
+    </details>
+    {% endif %}
+
+    <details class="card bill-act">
+      <summary class="text-danger"><i class="bi bi-trash me-2"></i>ຍົກເລີກບິນ</summary>
+      <div class="px-3 pb-3">
+        {% if can_undo(s.created_at) %}
+        <p class="text-muted">ໃຊ້ສະເພາະຕອນອອກບິນຜິດ. ສິນຄ້າທັງໝົດກັບເຂົ້າ stock ແລະ ບິນນີ້ບໍ່ນັບເປັນລາຍຮັບ.</p>
+        <form method="post" action="{{ url_for('bills.void_bill', sale_id=s.id) }}" id="voidForm">
+          <input type="text" name="reason" class="form-control mb-2" placeholder="ເຫດຜົນ ເຊັ່ນ ໃສ່ຈຳນວນຜິດ" aria-label="ເຫດຜົນ" required/>
+          <button class="btn btn-danger w-100">ຍົກເລີກບິນນີ້</button>
+        </form>
+        {% else %}
+        <p class="mb-0">ບິນນີ້ເປັນຂອງມື້ກ່ອນ ຕ້ອງໃຫ້ admin ຫຼື accountant ຍົກເລີກ. ຖ້າລູກຄ້າເອົາເຄື່ອງມາຄືນ ໃຫ້ໃຊ້ <b>ຮັບສິນຄ້າຄືນ</b>.</p>
+        {% endif %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% include 'debts/_receive.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/receive.js', v='2') }}"></script>
+<script>
+document.getElementById('receiveModal').addEventListener('hidden.bs.modal', () => { if (receivedAny) location.reload(); });
+for (const f of document.querySelectorAll('.js-reason')) f.addEventListener('submit', e => {
+  const reason = (prompt(f.dataset.ask) || '').trim();
+  if (!reason) { e.preventDefault(); return; }
+  f.reason.value = reason;
+});
+// ກົດແລ້ວປິດປຸ່ມ ບໍ່ໃຫ້ສົ່ງຊ້ຳ
+for (const f of document.querySelectorAll('main form')) f.addEventListener('submit', e => { if (!e.defaultPrevented) f.querySelector('button:not([type=button])').disabled = true; });
+
+const rf = document.getElementById('returnForm');
+if (rf) {
+  const TOTAL = {{ s.total }}, PAID = {{ paid }}, KEEP = {{ (s.total / s.subtotal) if s.subtotal else 1 }};
+  const show = v => Math.round(v).toLocaleString('en') + ' ກີບ';
+  const sum = () => {
+    const value = KEEP * [...rf.querySelectorAll('[data-price]')].reduce((t, i) => t + Math.min(+i.value || 0, +i.max) * i.dataset.price, 0);
+    const refund = Math.max(0, PAID - (TOTAL - value)), debt = value - refund;
+    document.getElementById('returnSum').textContent = value <= 0 ? '' :
+      [refund > .5 && 'ຄືນເງິນລູກຄ້າ ' + show(refund), debt > .5 && 'ຫັກໜີ້ ' + show(debt)].filter(Boolean).join(' · ');
+    document.getElementById('returnMethod').hidden = refund <= .5;
+  };
+  rf.addEventListener('input', sum);
+  sum();
+}
+</script>
+{% endblock %}

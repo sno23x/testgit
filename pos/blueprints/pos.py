@@ -10,7 +10,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import db, Product, Category, Customer, Sale, SaleItem, Employee, Setting, round_price
 from blueprints.payroll import advance_left
-from stock import sell, unsell
+from stock import sell
 from money import receive, money_in, METHODS
 
 pos_bp = Blueprint("pos", __name__)
@@ -45,6 +45,9 @@ def _build_sale_message(sale):
         status_label = "✅ ຊຳລະແລ້ວ (ເງິນສົດ)"
     elif sale.payment_type == "transfer":
         status_label = "✅ ຊຳລະແລ້ວ (ໂອນເງິນ)"
+    elif sale.payment_type == "mixed":
+        pay_label = "ເງິນສົດ + ໂອນເງິນ"
+        status_label = f"✅ ຊຳລະແລ້ວ (ສົດ {sale.total - sale.transfer_part:,.0f}₭ + ໂອນ {sale.transfer_part:,.0f}₭)"
     else:
         status_label = f"✅ ຊຳລະແລ້ວ ({pay_label})"
 
@@ -181,7 +184,7 @@ def dashboard():
         bills_today=len(sales_today),
         debt_today=sum(s.total for s in sales_today if s.payment_type == "debt"),
         daily=daily,
-        month_split=[sum(s.total for s in month_sales if s.payment_type == t) for t in ("cash", "transfer", "debt")],
+        month_split=[sum(s.by_method.get(t, 0) for s in month_sales) for t in ("cash", "transfer", "debt")],
         debtors=debtors, debt_total=sum(o["total"] for o in debtors),
         recent_sales=[(s, s.created_at + lao) for s in recent],
         low_stock=Product.query.filter(Product.stock_qty <= 5, Product.active == True, Product.base_id.is_(None)).order_by(Product.stock_qty).all(),
@@ -339,7 +342,7 @@ def create_sale():
     payment_type      = data.get("payment_type", "cash")
     currency          = data.get("currency", "LAK")
     customer_id       = data.get("customer_id") or None
-    discount          = float(data.get("discount", 0))
+    discount          = float(data.get("discount") or 0)
     note              = data.get("note", "")
     paid_amount_input = data.get("paid_amount")
 
@@ -369,13 +372,21 @@ def create_sale():
         subtotal  += sub
         sale_items.append((product, qty, unit_price, sub))
 
-    total_kip = max(0, subtotal - discount)
+    discount  = min(max(0, discount), subtotal)
+    total_kip = subtotal - discount
 
-    if payment_type == "cash" and paid_amount_input is not None:
-        paid_kip   = float(paid_amount_input)
+    # ຈ່າຍປົນ: ໂອນສ່ວນໜຶ່ງ, ທີ່ເຫຼືອຈ່າຍສົດ
+    transfer_part = None
+    if payment_type == "mixed":
+        transfer_part = float(data.get("transfer_part") or 0)
+        if not 0 < transfer_part < total_kip:
+            return jsonify({"error": "ຍອດໂອນຕ້ອງໜ້ອຍກວ່າຍອດບິນ"}), 400
+
+    if payment_type in ("cash", "mixed") and paid_amount_input is not None:
+        paid_kip   = float(paid_amount_input) + (transfer_part or 0)
         change_amt = max(0.0, paid_kip - total_kip)
     else:
-        paid_kip   = total_kip if payment_type in ("cash", "transfer") else 0
+        paid_kip   = total_kip if payment_type != "debt" else 0
         change_amt = 0.0
 
     sale = Sale(
@@ -388,6 +399,7 @@ def create_sale():
         discount=discount,
         total=total_kip,
         payment_type=payment_type,
+        transfer_part=transfer_part,
         currency=currency,
         paid_amount=paid_kip,
         change_amount=change_amt,
@@ -448,6 +460,8 @@ def _receipt_page(sale, currency="LAK", is_copy=False):
         "items": [{"code": i.product.code, "name": i.product.name, "unit": i.product.unit,
                    "qty": i.qty, "price": i.unit_price, "subtotal": i.subtotal} for i in sale.items],
         "total": sale.total, "discount": sale.discount or 0, "change": sale.change_amount or 0,
+        "transfer_part": sale.transfer_part or 0,
+        "returns": [{"name": r.product.name, "unit": r.product.unit, "qty": r.qty, "amount": r.amount} for r in sale.returns],
         "payment_type": sale.payment_type, "note": sale.note or "",
         "left": sale.debt_remaining,
         "paid_by": sorted({METHODS[p.method] for p in sale.debt_payments if p.method in METHODS}),
@@ -471,36 +485,6 @@ def receipt(sale_id):
 def receipt_offline():
     """ໃບບິນເປົ່າທີ່ເຄື່ອງຂາຍເກັບໄວ້: ຂໍ້ມູນບິນມາຈາກຄວາມຈຳຂອງເຄື່ອງ (#uid)"""
     return _receipt_page(None)
-
-
-# ──────────────── Void sale ────────────────
-@pos_bp.route("/void/<int:sale_id>", methods=["POST"])
-@login_required
-def void_sale(sale_id):
-    sale = Sale.query.get_or_404(sale_id)
-    if sale.voided:
-        flash("ບິນນີ້ຖືກຍົກເລີກໄປແລ້ວ", "warning")
-        return redirect(request.referrer or url_for("reports.index"))
-
-    for item in sale.items:
-        if item.product:
-            unsell(item)
-
-    if sale.payment_type == "debt" and sale.customer_id:
-        rate = _get_rate()
-        cust = Customer.query.get(sale.customer_id)
-        if cust:
-            cust.total_debt = max(0, (cust.total_debt or 0) - sale.debt_remaining)
-            if (sale.currency or "LAK") == "THB":
-                cust.total_debt_thb = max(0, (cust.total_debt_thb or 0) - sale.debt_remaining / rate)
-
-    sale.voided    = True
-    sale.voided_at = datetime.now(timezone.utc)
-    sale.voided_by = current_user.id
-    db.session.commit()
-
-    flash(f"ຍົກເລີກບິນ {sale.sale_no} ສໍາເລັດ — ສິນຄ້າກັບຄືນ stock ແລ້ວ", "success")
-    return redirect(request.referrer or url_for("reports.index"))
 
 
 # ──────────────── Customer display ────────────────
@@ -546,7 +530,7 @@ def cashback_status():
     today = date.today()
     used = db.session.query(sqlfunc.sum(Sale.change_amount)).filter(
         func.date(Sale.created_at) == today,
-        Sale.payment_type == "cash",
+        Sale.payment_type.in_(["cash", "mixed"]),
         Sale.voided == False,
     ).scalar() or 0.0
     quota     = float(Setting.get("cashback_daily_quota", "0"))
@@ -645,7 +629,8 @@ def api_daily_summary():
         f"{divider}\n"
         f"  💵 ເງິນສົດ:     {cash_total:,.0f} ₭\n"
         f"  📲 ໂອນເງິນ:    {transfer_total:,.0f} ₭\n"
-        + (f"  🚚 ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ: {received['delivery']:,.0f} ₭\n" if received["delivery"] else "") +
+        + (f"  🚚 ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ: {received['delivery']:,.0f} ₭\n" if received["delivery"] else "")
+        + (f"  ↩️ ຄືນເງິນລູກຄ້າ (ຫັກແລ້ວ): {received['refund']:,.0f} ₭\n" if received["refund"] else "") +
         f"  ⚠️  ຄ້າງຊຳລະ:  {debt_total:,.0f} ₭  ({debt_count} ບິນ)\n"
         f"{divider}"
         f"{debt_section}"
@@ -660,6 +645,7 @@ def api_daily_summary():
         "cash_total": cash_total,
         "transfer_total": transfer_total,
         "delivery_collected": received["delivery"],
+        "refund_total": received["refund"],
         "debt_total": debt_total,
         "debt_count": debt_count,
         "whatsapp_msg": msg,

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}ລາຍການບິນ{% endblock %}
+{% block page_title %}ລາຍການບິນ{% endblock %}
+
+{% block content %}
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-control" style="flex:1 1 240px;" placeholder="ເລກບິນ, ຊື່ລູກຄ້າ, ເບີໂທ ຫຼື CID (ຄົ້ນທຸກວັນ)" aria-label="ຄົ້ນຫາບິນ"/>
+  <input type="date" name="day" value="{{ day }}" max="{{ today }}" class="form-control w-auto" aria-label="ວັນທີ"
+         onchange="this.form.q.value = ''; this.form.submit()"/>
+  <select name="show" class="form-select w-auto" aria-label="ສະຖານະ" onchange="this.form.submit()">
+    {% for v, label in (('', 'ທຸກບິນ'), ('unpaid', 'ຄ້າງຊຳລະ'), ('voided', 'ຍົກເລີກແລ້ວ')) %}
+    <option value="{{ v }}" {{ 'selected' if show == v }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-success"><i class="bi bi-search me-1"></i>ຄົ້ນຫາ</button>
+</form>
+
+<div class="card border-0">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-bold">{% if q %}ຜົນການຄົ້ນຫາ "{{ q }}"{% else %}{{ 'ມື້ນີ້' if day == today else 'ວັນທີ' }} {{ day.strftime('%d/%m/%Y') }}{% endif %}</span>
+    <span class="badge tone-mute">{{ bills|length }} ບິນ</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>ບິນ</th><th class="col-hide-mobile">ລູກຄ້າ</th><th class="col-hide-mobile">ຜູ້ຂາຍ</th><th class="col-hide-mobile">ການຊຳລະ</th><th class="text-end">ລວມ (ກີບ)</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in bills %}
+        {% set badge = ('ຍົກເລີກ', 'tone-bad') if s.voided else s.pay_badge %}
+        <tr>
+          <td>
+            <a href="{{ url_for('bills.view_bill', sale_id=s.id) }}" class="fw-semibold {{ 'text-decoration-line-through' if s.voided }}">{{ s.sale_no }}</a>
+            <div class="small text-muted">{{ (s.created_at + lao).strftime('%H:%M' if not q else '%d/%m/%Y %H:%M') }}</div>
+            <div class="only-mobile">{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }}<br><span class="badge {{ badge[1] }}">{{ badge[0] }}</span></div>
+          </td>
+          <td class="col-hide-mobile">{{ s.customer.name if s.customer else 'ລູກຄ້າທົ່ວໄປ' }}</td>
+          <td class="col-hide-mobile">{{ s.employee.name if s.employee else '-' }}</td>
+          <td class="col-hide-mobile"><span class="badge {{ badge[1] }}">{{ badge[0] }}</span></td>
+          <td class="text-end fw-semibold num {{ 'text-decoration-line-through text-muted' if s.voided }}">{{ "{:,.0f}".format(s.total) }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('pos.receipt', sale_id=s.id, **({'currency': 'THB'} if s.currency == 'THB' else {})) }}" target="_blank" class="action-btn" title="ພິມ ຫຼື ສົ່ງຮູບ" aria-label="ພິມ ຫຼື ສົ່ງຮູບ"><i class="bi bi-printer"></i></a>
+            <a href="{{ url_for('bills.view_bill', sale_id=s.id) }}" class="action-btn" title="ຈັດການບິນ" aria-label="ຈັດການບິນ"><i class="bi bi-chevron-right"></i></a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">ບໍ່ມີບິນ</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if bills|length == 300 %}<p class="text-muted mt-2">ສະແດງ 300 ບິນຫຼ້າສຸດ. ໃຫ້ຄົ້ນຫາໃຫ້ແຄບລົງ ຖ້າບໍ່ເຫັນບິນທີ່ຕ້ອງການ.</p>{% endif %}
+{% endblock %}

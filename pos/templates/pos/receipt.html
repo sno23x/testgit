@@ -45,13 +45,6 @@
       font-family: inherit; font-size: 9.5pt;
     }
     .btn-close-w:hover { background: #0a7f59; color: #fff; }
-    .btn-void {
-      padding: 6px 16px; cursor: pointer;
-      border: 1.5px solid #cc3a30; border-radius: 6px;
-      background: #cc3a30; color: #fff;
-      font-family: inherit; font-size: 9.5pt;
-    }
-    .btn-void:hover { background: #ab2f26; border-color: #ab2f26; }
     .btn-voided-tag {
       padding: 6px 16px; border-radius: 6px;
       background: #cc3a30; color: #fff;
@@ -155,6 +148,7 @@
     }
     .sig-box { text-align: center; flex: 1; }
     .sig-line { border-bottom: 1px solid #555; height: 12mm; margin: 0 12mm 1mm 12mm; }
+    .page.tight .sig-line { height: 7mm; }   /* ບິນເຕັມ 14 ແຖວ ພ້ອມສ່ວນຫຼຸດ ແລະ ໝາຍເຫດ ໃຫ້ພໍ 1 ໜ້າ */
     .sig-label { font-size: 9.5pt; font-weight: 600; }
 
     /* ══════════ Thermal styles ══════════ */
@@ -238,10 +232,7 @@
   {% if bill and bill.voided %}
   <span class="btn-voided-tag">{% include 'icons/cross-mark.svg' %} ຍົກເລີກແລ້ວ{% if bill.voided_at %} – {{ bill.voided_at }}{% endif %}</span>
   {% elif bill %}
-  <form method="POST" action="/pos/void/{{ bill.id }}" style="margin:0;"
-        onsubmit="return confirm('ຍົກເລີກບິນ {{ bill.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock ແລະ ບໍ່ໄລ່ເປັນລາຍຮັບ')">
-    <button type="submit" class="btn-void">{% include 'icons/trash-can.svg' %} ຍົກເລີກບິນ</button>
-  </form>
+  <a href="{{ url_for('bills.view_bill', sale_id=bill.id) }}" class="btn-fmt" style="text-decoration:none;">{% include 'icons/settings.svg' %} ຈັດການບິນ</a>
   {% endif %}
   <button class="btn-close-w" onclick="window.close()">{% include 'icons/cross-mark.svg' %} ປິດ</button>
 </div>
@@ -250,6 +241,6 @@
 
 <script>const SHOP = {{ shop | tojson }}, BILL = {{ bill | tojson }};</script>
 <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
-<script src="{{ url_for('static', filename='js/receipt.js', v='6') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt.js', v='7') }}"></script>
 </body>
 </html>

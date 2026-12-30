@@ -449,7 +449,7 @@ textarea.form-control { min-height: 84px; }
 .pos-chips .chip { flex-shrink: 0; min-height: 40px; padding: .35rem .95rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; }
 .pos-chips .chip:hover { border-color: var(--primary); }
 .pos-chips .chip.active { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; }
-.pos-chips .chip-receive { display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; color: var(--primary); font-weight: 600; }
+.pos-chips .chip-receive { text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; color: var(--primary); font-weight: 600; }
 
 .tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
 .product-tile {
@@ -515,6 +515,13 @@ textarea.form-control { min-height: 84px; }
 .line-btn { width: 34px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .line-btn:hover { background: var(--bad-soft); color: var(--bad); }
 .bill-foot { padding: .6rem 1rem 1rem; border-top: 1px solid var(--line); }
+.bill-extra { display: grid; grid-template-columns: 1fr 1.15fr; gap: .5rem; }
+.bill-extra .form-select { flex: 0 0 62px; padding-right: 1.4rem; padding-left: .5rem; background-position: right .35rem center; }
+[hidden] { display: none !important; }   /* ໃຫ້ຊະນະ .d-flex ຂອງ Bootstrap */
+.bill-act > summary { padding: .85rem 1rem; font-weight: 600; cursor: pointer; list-style: none; }
+.bill-act > summary::-webkit-details-marker { display: none; }
+.bill-act > summary::after { content: "+"; float: right; font-size: 1.3rem; line-height: 1; color: var(--muted); }
+.bill-act[open] > summary::after { content: "−"; }
 .bill-total { display: flex; justify-content: space-between; align-items: baseline; margin: .5rem 0 .6rem; color: var(--muted); }
 .bill-total strong { font-size: 1.9rem; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
 .pay-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .5rem; }
@@ -623,7 +630,7 @@ textarea.form-control { min-height: 84px; }
   .sidebar { position: fixed; left: -260px; width: 250px; bottom: 0; z-index: 1045; }
   .sidebar.show { left: 0; }
   #main-content { width: 100%; }
-  main { padding: .75rem .75rem calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+  #main-content main { padding: .75rem .75rem calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
   .col-hide-mobile { display: none !important; }
 }
 @media (min-width: 992px) { .only-mobile { display: none !important; } }

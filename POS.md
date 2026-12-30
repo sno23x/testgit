@@ -34,6 +34,7 @@ pos/
 │   ├── products.py         # ຈັດການສິນຄ້າ
 │   ├── customers.py        # ຈັດການລູກຄ້າ
 │   ├── debts.py            # ໜີ້ສິນ
+│   ├── bills.py            # ລາຍການບິນ, ຍົກເລີກ, ຮັບຄືນ, ປິດຍອດ
 │   ├── expenses.py         # ລາຍຈ່າຍ
 │   ├── employees.py        # ຈັດການພະນັກງານ
 │   ├── payroll.py          # ເງິນເດືອນ + ບັນທຶກການເຂົ້າວຽກ
@@ -156,7 +157,8 @@ pos/
 | customer_id | FK → customers | nullable |
 | employee_id | FK → employees | |
 | subtotal / discount / total | Float | |
-| payment_type | String(10) | cash / debt / transfer |
+| payment_type | String(10) | cash / debt / transfer / mixed |
+| transfer_part | Float | mixed: ສ່ວນທີ່ໂອນ (ທີ່ເຫຼືອເປັນເງິນສົດ) |
 | currency | String(5) | LAK / THB |
 | paid_amount | Float | ຈຳນວນທີ່ຈ່າຍ |
 | change_amount | Float | ເງິນທອນ |
@@ -284,7 +286,9 @@ net_salary     = max(0, net_salary)
 | `/pos/` | pos | ໜ້າຂາຍ POS ຫຼັກ |
 | `/pos/dashboard` | pos | Dashboard ສະຫຼຸບ |
 | `/pos/receipt/<id>` | pos | ໃບບິນ (A5 print) |
-| `/pos/void/<id>` | pos | ຍົກເລີກໃບຂາຍ |
+| `/bills/` | bills | ລາຍການບິນ, ຄົ້ນຫາ |
+| `/bills/<id>` | bills | ຈັດການບິນ: ຮັບຄືນ, ຍົກເລີກ, ຍົກເລີກການຮັບເງິນ |
+| `/bills/close-day` | bills | ປິດຍອດປະຈຳວັນ |
 | `/products/` | products | ລາຍການສິນຄ້າ + CRUD |
 | `/customers/` | customers | ລາຍການລູກຄ້າ + CRUD |
 | `/debts/` | debts | ໜີ້ + ການຊຳລະ |
@@ -343,13 +347,18 @@ net_salary     = max(0, net_salary)
 - ຄົ້ນຫາສິນຄ້າດ້ວຍ keyword ຫຼື barcode scan
 - ເພີ່ມ / ລຶບ / ປ່ຽນ qty ລາຍການໃນກະຕ່າ
 - ສ່ວນຫຼຸດທັງ cart ຫຼື ລາຍການ (%)
-- 3 ຊ່ອງທາງຊຳລະ: **ເງິນສົດ** / **ໂອນ** / **ໜີ້**
+- ຊ່ອງທາງຊຳລະ: **ເງິນສົດ** / **ໂອນ** / **ສົດ + ໂອນ** / **ຈັດສົ່ງ (ໜີ້)**
 - switch currency LAK / THB ໃນ modal ຈ່າຍເງິນ
 - ໃບບິນ A5 (Jinja2 → print dialog)
 - ຍົກເລີກໃບ (void) — stock ກັບຄືນ, ຕັດຈາກລາຍຮັບ
 
 ### ຜູກສະຕັອກ (ຂາຍສິນຄ້າດຽວຫຼາຍຮູບແບບ)
 `products.base_id` + `pack_qty`: 1 ໜ່ວຍຂອງຮູບແບບນີ້ = `pack_qty` ໜ່ວຍຂອງສິນຄ້າຫຼັກ. ສະຕັອກ ແລະ ງວດ FIFO ຢູ່ທີ່ສິນຄ້າຫຼັກ; `stock_qty` ແລະ `cost_price` ຂອງຮູບແບບຄິດໃຫ້ເອງໃນ `_follow_base_stock()` (`models.py`).
+
+### ຈັດການບິນ (`blueprints/bills.py`)
+- **ຍົກເລີກບິນ / ຍົກເລີກການຮັບເງິນ:** ຕ້ອງມີເຫດຜົນ, ເກັບໃນ `bill_logs`. Cashier ເຮັດໄດ້ສະເພາະຂອງມື້ນີ້ (`can_undo`)
+- **ຮັບສິນຄ້າຄືນ:** `take_back()` ຫຼຸດຈຳນວນໃນບິນ, ຄືນ stock ໃສ່ງວດ FIFO ທີ່ຕັດຫຼ້າສຸດ ແລະ ບັນທຶກໃນ `sale_returns`. ບິນຄ້າງຊຳລະຫັກໜີ້ກ່ອນ ຈຶ່ງຄືນເງິນ. ຍອດຂາຍ ແລະ ກຳໄລຫຼຸດໃນມື້ທີ່ຂາຍ, ເງິນທີ່ຄືນຫັກໃນມື້ທີ່ຄືນ
+- **ປິດຍອດ:** `cash_counts` = ເງິນທອນເປີດຮ້ານ + `money_in()["cash"]` - ເງິນທີ່ເອົາອອກ, ທຽບກັບທີ່ນັບໄດ້ (ກີບ + ບາດ)
 
 ### ຮັບເງິນຈາກບິນຈັດສົ່ງ
 ໜ້າຂາຍ, ໜ້າໜີ້ສິນ (`static/js/receive.js`) ແລະ Telegram (`mark-paid`) ໃຊ້ `receive()` ໃນ `money.py` ອັນດຽວກັນ. ບິນຍັງເປັນ `debt` ຫຼັງຈ່າຍຄົບ; ວິທີຈ່າຍ ແລະ ຜູ້ຮັບຢູ່ໃນ `debt_payments`. "ຮັບເງິນ" ໃນ dashboard, ສະຫຼຸບລາຍວັນ ແລະ ລາຍຮັບ/ລາຍຈ່າຍ ມາຈາກ `money_in()`: ບິນຈ່າຍທັນທີ + ເງິນທີ່ເກັບໄດ້ ຕາມວັນທີ່ຮັບ.

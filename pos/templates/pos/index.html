@@ -26,6 +26,7 @@
           {% endfor %}
         </div>
         <div class="d-flex">
+          <a class="chip chip-receive" href="{{ url_for('bills.list_bills') }}" title="ລາຍການບິນ" aria-label="ລາຍການບິນ">{% include 'icons/invoice.svg' %}<span>ບິນ</span></a>
           <button class="chip chip-receive" onclick="openReceive()" title="ຮັບເງິນຈັດສົ່ງ" aria-label="ຮັບເງິນຈາກບິນຈັດສົ່ງ">{% include 'icons/box-truck.svg' %}<span>ຮັບເງິນຈັດສົ່ງ</span></button>
           <button class="icon-btn" id="btnGrid" onclick="setView('grid')" title="ສະແດງເປັນບັດ" aria-label="ສະແດງເປັນບັດ"><i class="bi bi-grid"></i></button>
           <button class="icon-btn" id="btnList" onclick="setView('list')" title="ສະແດງເປັນລາຍການ" aria-label="ສະແດງເປັນລາຍການ"><i class="bi bi-list-ul"></i></button>
@@ -82,7 +83,14 @@
     <div class="bill-lines" id="billItems"></div>
 
     <div class="bill-foot">
-      <input type="text" id="noteInput" class="form-control form-control-sm" placeholder="ໝາຍເຫດ (ຖ້າມີ)" aria-label="ໝາຍເຫດ"/>
+      <div class="bill-extra">
+        <input type="text" id="noteInput" class="form-control form-control-sm" placeholder="ໝາຍເຫດ" aria-label="ໝາຍເຫດ"/>
+        <div class="input-group input-group-sm">
+          <input type="number" id="discInput" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="ສ່ວນຫຼຸດ" aria-label="ສ່ວນຫຼຸດທັງບິນ" oninput="recalc(); mirrorCart()"/>
+          <select id="discUnit" class="form-select" aria-label="ໜ່ວຍສ່ວນຫຼຸດ" onchange="recalc(); mirrorCart()"><option value="LAK">₭</option><option value="THB">฿</option><option value="%">%</option></select>
+        </div>
+      </div>
+      <div id="discRow" class="d-flex justify-content-between mt-1" hidden></div>
       <div class="bill-total"><span>ລວມທັງໝົດ</span><strong id="totalDisplay">0 ກີບ</strong></div>
       <div id="thbTotalRow" class="d-none d-flex justify-content-between mb-2">
         <span class="text-muted">ເທົ່າກັບ</span><strong id="thbTotalDisplay"></strong>
@@ -193,12 +201,24 @@
           <span class="fw-semibold">ຍອດທີ່ຕ້ອງຈ່າຍ</span>
           <span class="fw-bold fs-4 text-primary" id="pm-total">0 ກີບ</span>
         </div>
+        <details class="mb-3" id="pmMixed">
+          <summary class="fw-semibold">ລູກຄ້າໂອນສ່ວນໜຶ່ງ ຈ່າຍສົດສ່ວນໜຶ່ງ</summary>
+          <div class="d-flex gap-3 mt-2 align-items-start">
+            <div class="flex-grow-1">
+              <label class="form-label" for="pm-transfer">ຍອດໂອນ (<span id="pm-transfer-cur">ກີບ</span>)</label>
+              <input type="number" id="pm-transfer" class="form-control num" min="0" step="any" inputmode="decimal" placeholder="0" oninput="pmTransferChanged()" onchange="pmMirror()"/>
+              <div class="mt-2">ເງິນສົດທີ່ຕ້ອງຮັບ <strong id="pm-due" class="num text-nowrap"></strong></div>
+            </div>
+            {% if shop_qr %}<img src="{{ shop_qr }}" alt="QR ກີບ" id="pm-qr-lak" class="qr-img rounded border" style="width:104px;height:104px;object-fit:contain;background:#fff;"/>{% endif %}
+            {% if thb_qr %}<img src="{{ thb_qr }}" alt="QR ບາດ" id="pm-qr-thb" class="qr-img rounded border" style="width:104px;height:104px;object-fit:contain;background:#fff;"/>{% endif %}
+          </div>
+        </details>
         <div class="mb-3">
           <label class="form-label fw-semibold small">ຈຳນວນທີ່ໃຊ້ທົ່ວໄປ</label>
           <div class="d-flex flex-wrap gap-2" id="pm-quick-btns"></div>
         </div>
         <div class="mb-3">
-          <label class="form-label fw-semibold" id="pm-paid-label">ລູກຄ້າຈ່າຍ (ກີບ)</label>
+          <label class="form-label fw-semibold" id="pm-paid-label">ລູກຄ້າຈ່າຍສົດ (ກີບ)</label>
           <input type="number" id="pm-paid" class="form-control form-control-lg fw-bold text-center"
                  min="0" step="1000" oninput="pmCalc()"/>
         </div>
@@ -301,15 +321,28 @@ let _transferConfirmed = false;
 document.getElementById('transferModal').addEventListener('hidden.bs.modal', function() {
   if (!_transferConfirmed) {
     // Customer cancelled / changed to cash — restore cart on mirror screen
-    const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
-    mirror('cart_update', {
-      items: cart.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, unit_price: i.unit_price })),
-      total,
-    });
+    mirrorCart();
   }
   _transferConfirmed = false;
 });
 const paymentModal  = new bootstrap.Modal(document.getElementById('paymentModal'));
+// ປິດໂດຍບໍ່ຈ່າຍ ຫຼັງສະແດງ QR ໃຫ້ລູກຄ້າ: ໜ້າຈໍລູກຄ້າກັບໄປສະແດງກະຕ່າ
+document.getElementById('paymentModal').addEventListener('hidden.bs.modal', () => { if (pmTransfer() && !submitting && cart.length) mirrorCart(); });
+
+// ─── ຍອດບິນ: ກະຕ່າ ຫັກສ່ວນຫຼຸດທັງບິນ (ກີບ) ───
+const cartTotal = list => list.reduce((s, i) => s + i.unit_price * i.qty, 0);
+function discountLAK() {
+  const sub = cartTotal(cart), v = parseFloat(document.getElementById('discInput').value) || 0;
+  const unit = document.getElementById('discUnit').value;
+  return Math.min(sub, Math.max(0, Math.round(unit === '%' ? sub * v / 100 : unit === 'THB' ? v * rateVal : v)));
+}
+const billTotal = () => cartTotal(cart) - discountLAK();
+function mirrorCart() {
+  mirror('cart_update', {
+    items: cart.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, unit_price: i.unit_price })),
+    total: billTotal(), discount: discountLAK(),
+  });
+}
 
 // ─── Socket.IO ───
 const socket = io({ transports: ['polling'] });
@@ -324,17 +357,32 @@ function pmSetCurrency(cur) {
   pmCurrency = cur;
   document.getElementById('pmCurLAK').className = `btn btn-sm flex-fill fw-bold ${cur === 'LAK' ? 'btn-success' : 'btn-outline-success'}`;
   document.getElementById('pmCurTHB').className = `btn btn-sm flex-fill fw-bold ${cur === 'THB' ? 'btn-success' : 'btn-outline-success'}`;
-  document.getElementById('pm-paid-label').textContent = cur === 'THB' ? 'ລູກຄ້າຈ່າຍ (ບາດ)' : 'ລູກຄ້າຈ່າຍ (ກີບ)';
+  document.getElementById('pm-paid-label').textContent = cur === 'THB' ? 'ລູກຄ້າຈ່າຍສົດ (ບາດ)' : 'ລູກຄ້າຈ່າຍສົດ (ກີບ)';
+  document.getElementById('pm-transfer-cur').textContent = cur === 'THB' ? 'ບາດ' : 'ກີບ';
+  for (const c of ['LAK', 'THB']) document.getElementById('pm-qr-' + c.toLowerCase())?.classList.toggle('d-none', c !== cur);
   document.getElementById('pm-paid').step = cur === 'THB' ? '0.01' : '1000';
-  const totalLAK = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
-  _pmRefreshDisplay(totalLAK);
+  _pmRefreshDisplay();
 }
 
-function _pmRefreshDisplay(totalLAK) {
-  const rate = rateVal || LAK_RATE;
+// ຈ່າຍປົນ: ສ່ວນທີ່ໂອນ (ກີບ) ແລະ ເງິນສົດທີ່ຍັງຕ້ອງຮັບ
+const pmTransfer = () => Math.max(0, parseFloat(document.getElementById('pm-transfer').value) || 0) * (pmCurrency === 'THB' ? rateVal : 1);
+const pmDue = () => Math.max(0, billTotal() - pmTransfer());
+function pmTransferChanged() { _pmRefreshDisplay(); }
+function pmMirror() {
+  const part = parseFloat(document.getElementById('pm-transfer').value) || 0;
+  if (!part) { mirrorCart(); return; }
+  mirror('transfer_show', pmCurrency === 'THB'
+    ? { total: part, currency: 'THB', qr: absUrl(THB_QR), bank_name: THB_BANK_NAME, account_name: THB_BANK_ACC_NAME, account_no: THB_BANK_ACC_NO }
+    : { total: part, currency: 'LAK', qr: absUrl(SHOP_QR), bank_name: BANK_NAME, account_name: BANK_ACC_NAME, account_no: BANK_ACC_NO });
+}
+
+function _pmRefreshDisplay() {
+  const rate = rateVal || LAK_RATE, totalLAK = pmDue(), bill = billTotal();
   if (pmCurrency === 'THB') {
     const thb = totalLAK / rate;
-    document.getElementById('pm-total').textContent = '฿' + thb.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const show = v => '฿' + v.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('pm-total').textContent = show(bill / rate);
+    document.getElementById('pm-due').textContent = show(thb);
     document.getElementById('pm-paid').value = thb.toFixed(2);
     const steps = [1, 5, 10, 20, 50, 100, 200, 500, 1000];
     const qa = [];
@@ -347,7 +395,8 @@ function _pmRefreshDisplay(totalLAK) {
       `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="setPaid(${a})">฿${Number(a).toLocaleString()}</button>`
     ).join('');
   } else {
-    document.getElementById('pm-total').textContent = Number(totalLAK).toLocaleString() + ' ກີບ';
+    document.getElementById('pm-total').textContent = Number(bill).toLocaleString() + ' ກີບ';
+    document.getElementById('pm-due').textContent = Number(totalLAK).toLocaleString() + ' ກີບ';
     document.getElementById('pm-paid').value = totalLAK;
     const steps = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000];
     const qa = [];
@@ -366,6 +415,8 @@ function _pmRefreshDisplay(totalLAK) {
 function openPaymentModal() {
   if (!cart.length) { alert('ກະລຸນາເລືອກສິນຄ້າກ່ອນ'); return; }
   const cartCur = document.querySelector('input[name="currency"]:checked')?.value || 'LAK';
+  document.getElementById('pm-transfer').value = '';
+  document.getElementById('pmMixed').open = false;
   pmSetCurrency(cartCur);
 
   fetch('/pos/cashback-status')
@@ -383,7 +434,7 @@ function setPaid(amount) {
 
 let pmCbStatus = null;
 function pmCalc() {
-  const totalLAK = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+  const totalLAK = pmDue();
   const paid = parseFloat(document.getElementById('pm-paid').value) || 0;
   const rate = rateVal || LAK_RATE;
   let change, changeText;
@@ -426,7 +477,7 @@ function refreshQuotaDisplay(cb) {
 function pmCheckQuotaWarn(cb, change) {
   if (change === undefined) {
     const paid = parseFloat(document.getElementById('pm-paid').value) || 0;
-    const totalLAK = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+    const totalLAK = pmDue();
     const rate = rateVal || LAK_RATE;
     if (pmCurrency === 'THB') {
       change = Math.max(0, paid - totalLAK / rate) * rate;
@@ -480,7 +531,8 @@ function saveQuota() {
 
 function confirmPayment() {
   const paid = parseFloat(document.getElementById('pm-paid').value) || 0;
-  const totalLAK = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+  const totalLAK = pmDue(), part = pmTransfer();
+  if (part && totalLAK < 1) { alert('ລູກຄ້າໂອນຄົບຍອດແລ້ວ. ໃຫ້ປິດໜ້າຕ່າງນີ້ ແລ້ວກົດປຸ່ມ ໂອນເງິນ.'); return; }
   const rate = rateVal || LAK_RATE;
   let paidLAK;
   if (pmCurrency === 'THB') {
@@ -491,8 +543,7 @@ function confirmPayment() {
     if (paid < totalLAK) { alert('ຈຳນວນເງິນໜ້ອຍກວ່າຍອດ! ກະລຸນາກວດສອບ.'); return; }
     paidLAK = paid;
   }
-  paymentModal.hide();
-  doSubmit('cash', paidLAK);
+  doSubmit(part ? 'mixed' : 'cash', paidLAK, part);
 }
 
 // ─── Barcode / search ───
@@ -680,11 +731,7 @@ function renderCart(silent = false) {
     </div>`;
   }).join('');
   recalc();
-  const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
-  mirror('cart_update', {
-    items: cart.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, unit_price: i.unit_price })),
-    total: total,
-  });
+  mirrorCart();
   _updateViewCartBar();
 }
 
@@ -709,6 +756,8 @@ function removeItem(idx) {
 function clearBill() {
   cart = [];
   document.getElementById('noteInput').value = '';
+  document.getElementById('discInput').value = '';
+  document.getElementById('discUnit').value = 'LAK';
   clearCustomer();
   renderCart();
   if (lastProducts.length) renderResults(lastProducts);
@@ -717,12 +766,12 @@ function clearBill() {
 
 // ─── ພັກບິນ: ເກັບໃນ localStorage ຈຶ່ງບໍ່ຫາຍຕອນ refresh ແລະ ໃຊ້ໄດ້ຕອນບໍ່ມີເນັດ ───
 const readHeld = () => JSON.parse(localStorage.getItem('heldBills') || '[]');
-const cartTotal = list => list.reduce((s, i) => s + i.unit_price * i.qty, 0);
 
 function storeCurrentBill() {
   localStorage.setItem('heldBills', JSON.stringify([...readHeld(), {
     id: Date.now(), cart, customer: selectedCust,
     note: document.getElementById('noteInput').value,
+    discount: document.getElementById('discInput').value, discUnit: document.getElementById('discUnit').value, total: billTotal(),
     currency: document.querySelector('input[name="currency"]:checked').value,
   }]));
 }
@@ -746,6 +795,8 @@ function resumeBill(id) {
   cart = b.cart;
   if (b.customer) selectCustomer(b.customer.id, b.customer.name, b.customer.phone, b.customer.debt, b.customer.mapUrl);
   document.getElementById('noteInput').value = b.note;
+  document.getElementById('discInput').value = b.discount || '';
+  document.getElementById('discUnit').value = b.discUnit || 'LAK';
   document.getElementById(b.currency === 'THB' ? 'curTHB' : 'curLAK').checked = true;
   renderCart();
   if (lastProducts.length) renderResults(lastProducts);
@@ -758,15 +809,17 @@ function drawHeld() {
       const t = new Date(b.id), when = t.toDateString() === today
         ? t.toLocaleTimeString('en-GB').slice(0, 5) : t.toLocaleDateString('en-GB').slice(0, 5);
       return `<button class="held-chip" onclick="resumeBill(${b.id})" title="ກັບມາຄິດເງິນຕໍ່">
-        <span>${b.customer ? esc(b.customer.name) : 'ບິນ ' + when}</span><b>${cartTotal(b.cart).toLocaleString()}</b></button>`;
+        <span>${b.customer ? esc(b.customer.name) : 'ບິນ ' + when}</span><b>${(b.total ?? cartTotal(b.cart)).toLocaleString()}</b></button>`;
     }).join('');
 }
 addEventListener('storage', e => { if (e.key === 'heldBills') { drawHeld(); _updateViewCartBar(); } });
 
 function recalc() {
   drawHeld();
-  const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
   rateVal = parseFloat(document.getElementById('rateInput').value) || LAK_RATE;
+  const total = billTotal(), disc = discountLAK(), discRow = document.getElementById('discRow');
+  discRow.hidden = !disc;
+  discRow.innerHTML = disc ? `<span class="text-muted">ກ່ອນຫຼຸດ ${cartTotal(cart).toLocaleString()}</span><b class="text-danger num">−${disc.toLocaleString()}</b>` : '';
 
   document.getElementById('totalDisplay').textContent = Number(total).toLocaleString() + ' ກີບ';
 
@@ -910,7 +963,7 @@ function submitSale(type) {
   }
   // ໂອນເງິນ: ສະແດງ QR modal ກ່ອນ
   if (type === 'transfer') {
-    window._transferTotalLak = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+    window._transferTotalLak = billTotal();
     const total = window._transferTotalLak;
     mirror('transfer_show', {
       total, currency: 'LAK', qr: absUrl(SHOP_QR),
@@ -969,19 +1022,21 @@ function confirmTransfer() {
 }
 
 let submitting = false;  // ກຳລັງບັນທຶກ: ບໍ່ໃຫ້ກົດຊ້ຳ ຫຼື ພັກບິນທີ່ກຳລັງຂາຍ
-function doSubmit(type, paidAmount) {
+function doSubmit(type, paidAmount, transferPart = 0) {
   if (submitting) return;
   submitting = true;
+  paymentModal.hide();
   const customerId = document.getElementById('customerId').value;
   const currency = document.querySelector('input[name="currency"]:checked')?.value || 'LAK';
-  const total = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+  const total = billTotal();
   const payload = {
     items: cart.map(i => ({
       product_id: i.product_id, qty: i.qty, unit_price: i.unit_price
     })),
     payment_type: type,
     customer_id: customerId || null,
-    discount: 0,
+    discount: discountLAK(),
+    transfer_part: transferPart || null,
     currency: currency,
     rate: rateVal,
     note: document.getElementById('noteInput').value,
@@ -989,7 +1044,7 @@ function doSubmit(type, paidAmount) {
   };
   const view = {
     items: cart.map(i => ({ id: i.product_id, name: i.name, unit: i.unit, qty: i.qty, price: i.unit_price, subtotal: i.unit_price * i.qty })),
-    total, change: type === 'cash' && paidAmount != null ? Math.max(0, paidAmount - total) : 0,
+    total, change: paidAmount != null ? Math.max(0, paidAmount + transferPart - total) : 0,
   };
   Offline.sale(payload, view).then(data => {
     if (data.error) { alert(data.error); return; }
@@ -1004,7 +1059,7 @@ function doSubmit(type, paidAmount) {
     if (type !== 'debt') {
       mirror('cart_confirmed', {
         sale_no: data.sale_no, total: total,
-        paid: paidAmount ?? total,
+        paid: paidAmount != null ? paidAmount + transferPart : total,
         change: changeAmt,
       });
     }
@@ -1039,7 +1094,7 @@ function _updateViewCartBar() {
   if (!bar) return;
   if (window.innerWidth >= 992) { bar.style.display = 'none'; return; }
   const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-  const total    = cart.reduce((s, i) => s + i.unit_price * i.qty, 0);
+  const total    = billTotal();
   if (cart.length > 0) {
     bar.style.display = 'flex';
     document.getElementById('vcb-count').textContent =

@@ -5,13 +5,17 @@ function receiptHtml(b, shop) {
   const m = v => (thb ? v / b.rate : v).toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
   const q = v => String(+(+v).toPrecision(6));
   const c = b.customer, name = esc(c ? c.name : 'ລູກຄ້າທົ່ວໄປ');
-  const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payment_type]
+  const returned = (b.returns || []).reduce((s, r) => s + r.amount, 0);
+  const cashPart = b.total + returned - (b.transfer_part || 0);
+  const pay = { cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ', mixed: `ເງິນສົດ ${m(cashPart)}${sym} + ໂອນ ${m(b.transfer_part || 0)}${sym}` }[b.payment_type]
     || 'ຈັດສົ່ງ' + (!b.paid_by || b.left >= b.total ? '' : b.left > 0 ? ` (ຍັງຄ້າງ ${m(b.left)}${sym})` : ` (ຈ່າຍແລ້ວ${b.paid_by.length ? ' ' + b.paid_by.join(' + ') : ''})`);
   // ບິນຈັດສົ່ງ: ລາຍນ້ຳບອກວ່າຈ່າຍຄົບແລ້ວ ຫຼື ຍັງ (ບິນເກົ່າທີ່ຮັບເງິນຜ່ານ Telegram ເປັນ cash/transfer ແຕ່ມີ paid_by)
   const delivery = b.payment_type === 'debt' || (b.paid_by || []).length > 0;
-  const mark = b.voided ? ['void', 'ຍົກເລີກ'] : delivery ? (b.left <= 0 || b.payment_type !== 'debt' ? ['paid', 'ຈ່າຍແລ້ວ'] : ['delivery', 'ຈັດສົ່ງ'])
+  const mark = b.voided ? ['void', 'ຍົກເລີກ'] : returned && b.total <= 0 ? ['void', 'ຮັບຄືນໝົດ'] : delivery ? (b.left <= 0 || b.payment_type !== 'debt' ? ['paid', 'ຈ່າຍແລ້ວ'] : ['delivery', 'ຈັດສົ່ງ'])
     : b.copy ? ['', 'ສຳເນົາ'] : null;
   const td = 'style="text-align:center;"';
+  const info = `ປະເພດ: <strong>${pay}</strong>${b.note ? ` &nbsp;|&nbsp; ໝາຍເຫດ: ${esc(b.note)}` : ''}`
+    + (returned ? `<br>ຮັບຄືນແລ້ວ: ${b.returns.map(r => `${esc(r.name)} ${q(r.qty)} ${esc(r.unit)}`).join(', ')} (−${m(returned)}${sym})` : '');
   let blank = '';
   for (let i = b.items.length + 1; i <= shop.rows; i++) blank += `<tr class="empty"><td ${td}>${i}</td>${'<td></td>'.repeat(6)}</tr>`;
 
@@ -65,13 +69,14 @@ function receiptHtml(b, shop) {
         <span class="ti-s">${m(i.subtotal)}</span>
       </div>`).join('')}
     </div>
+    ${b.discount > 0 ? `<div class="th-subrow"><span>ກ່ອນຫຼຸດ</span><span>${m(b.total + b.discount)}${sym}</span></div>
+    <div class="th-subrow"><span>ສ່ວນຫຼຸດ</span><span>– ${m(b.discount)}${sym}</span></div>` : ''}
     <div class="th-total"><span class="lbl">ລວມເງິນ</span><span>${m(b.total)}${sym}</span></div>
-    ${b.discount > 0 ? `<div class="th-subrow"><span>ສ່ວນຫຼຸດ</span><span>– ${m(b.discount)}${sym}</span></div>` : ''}
-    ${b.payment_type === 'cash' && b.change > 0 ? `<div class="change-box">
-      <div class="cr"><span>ຮັບເງິນ</span><span>${m(b.total + b.change)}${sym}</span></div>
+    ${b.change > 0 && !returned ? `<div class="change-box">
+      <div class="cr"><span>ຮັບເງິນສົດ</span><span>${m(cashPart + b.change)}${sym}</span></div>
       <div class="cr hl"><span>ທອນ</span><span>${m(b.change)}${sym}</span></div>
     </div>` : ''}
-    <div class="th-payinfo">ປະເພດ: <strong>${pay}</strong>${b.note ? ` | ໝາຍເຫດ: ${esc(b.note)}` : ''}</div>
+    <div class="th-payinfo">${info}</div>
     ${b.payment_type === 'transfer' ? `<div class="transfer-th">
       <div class="t-lbl">ຊ່ອງທາງໂອນເງິນ</div>
       ${shop.qr ? `<img class="qr-lg" src="${esc(shop.qr)}" alt="QR ໂອນ"/>` : '<div class="qr-placeholder-lg">QR<br/>ໂອນ</div>'}
@@ -79,11 +84,10 @@ function receiptHtml(b, shop) {
     ${shop.footer ? `<div class="th-footer">${esc(shop.footer)}</div>` : ''}
   </div>
 
+  ${b.discount > 0 ? `<div class="a5-only" style="text-align:right; font-size:9.5pt; color:#333; padding-top:2mm;">
+    ກ່ອນຫຼຸດ ${m(b.total + b.discount)}${sym} &nbsp; ສ່ວນຫຼຸດ <strong>−${m(b.discount)}${sym}</strong></div>` : ''}
   <div class="total-row a5-only"><span class="label">ເປັນເງິນ</span><span class="amount">${m(b.total)}${sym}</span></div>
-  ${b.discount > 0 ? `<div class="a5-only" style="display:flex; justify-content:space-between; font-size:9.5pt; color:#555; margin-bottom:2mm;">
-    <span>ສ່ວນຫຼຸດ</span><span>-${m(b.discount)}${sym}</span></div>` : ''}
-  <div class="a5-only" style="font-size:9pt; color:#555; margin-bottom:3mm;">
-    ປະເພດ: <strong>${pay}</strong>${b.note ? ` &nbsp;|&nbsp; ໝາຍເຫດ: ${esc(b.note)}` : ''}</div>
+  <div class="a5-only" style="font-size:9pt; color:#555; margin-bottom:3mm;">${info}</div>
   ${shop.footer ? `<div class="a5-only" style="text-align:center; font-size:9pt; color:#555; margin-top:3mm;">${esc(shop.footer)}</div>` : ''}
   <div class="sig-row a5-only">
     <div class="sig-box"><div class="sig-line"></div><div class="sig-label">ລາຍເຊັນລູກຄ້າ</div></div>
@@ -191,6 +195,9 @@ async function saveImage(fmt, btn) {
   await Promise.all([document.fonts.ready, ...[...page.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]);
   // A5: ຖ້າສູງເກີນ 1 ໜ້າ ໃຫ້ຕັດແຖວເປົ່າທ້າຍຕາຕະລາງອອກ
   const tall = () => page.offsetHeight > 209.9 * 96 / 25.4;
+  page.style.flexShrink = 0;                                  // ຈໍມືຖືແຄບກວ່າ A5: ວັດຕາມຄວາມກວ້າງແທ້ຂອງເຈ້ຍ
   while (tall() && page.querySelector('tr.empty')) [...page.querySelectorAll('tr.empty')].pop().remove();
+  if (tall()) page.classList.add('tight');
+  page.style.flexShrink = '';
   if (SHOP.auto_print && !IOS) setTimeout(() => doPrint('a5'), 400);
 })();

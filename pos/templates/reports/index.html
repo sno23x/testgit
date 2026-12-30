@@ -125,12 +125,9 @@
               </td>
               <td class="pe-3 text-end">
                 {% if not s.voided %}
-                <form method="POST" action="/pos/void/{{ s.id }}" style="display:inline;"
-                      onsubmit="return confirm('ຍົກເລີກບິນ {{ s.sale_no }}?\nສິນຄ້າຈະກັບຄືນ stock')">
-                  <button type="submit" class="action-btn btn-del" title="ຍົກເລີກບິນ" aria-label="ຍົກເລີກບິນ">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </form>
+                <a href="{{ url_for('bills.view_bill', sale_id=s.id) }}" class="action-btn" title="ຈັດການບິນ" aria-label="ຈັດການບິນ">
+                  <i class="bi bi-gear"></i>
+                </a>
                 {% endif %}
               </td>
             </tr>

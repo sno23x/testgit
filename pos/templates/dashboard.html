@@ -19,6 +19,7 @@
         {% if received.other %}<span>ບໍ່ລະບຸວິທີ<b class="num">{{ n(received.other) }}</b></span>{% endif %}
       </div>
       {% if received.delivery %}<div class="mt-2">ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ <b class="num">{{ n(received.delivery) }}</b></div>{% endif %}
+      {% if received.refund %}<div class="mt-1">ຫັກເງິນທີ່ຄືນລູກຄ້າແລ້ວ <b class="num">{{ n(received.refund) }}</b></div>{% endif %}
       <div class="dash-mini">
         <span>ບິນວັນນີ້<b>{{ bills_today }}</b></span>
         <span>ຈັດສົ່ງວັນນີ້<b class="num">{{ n(debt_today) }}</b></span>

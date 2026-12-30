@@ -1,8 +1,9 @@
-from datetime import date, datetime, timezone
+from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from models import db, Quotation, QuotationItem, Product, Customer, Sale, SaleItem, Setting
-from stock import sell, unsell
+from stock import sell
+from blueprints.bills import void, can_undo
 from sqlalchemy import func
 
 quotations_bp = Blueprint("quotations", __name__)
@@ -173,12 +174,10 @@ def cancel_quotation(qid):
     if qt.sale_id:
         sale = Sale.query.get(qt.sale_id)
         if sale and not sale.voided:
-            for item in sale.items:
-                if item.product:
-                    unsell(item)
-            sale.voided = True
-            sale.voided_at = datetime.now(timezone.utc)
-            sale.voided_by = current_user.id
+            if not can_undo(sale.created_at):
+                flash(f"ໃບສະເໜີນີ້ອອກເປັນບິນ {sale.sale_no} ມື້ກ່ອນແລ້ວ ຕ້ອງໃຫ້ admin ຫຼື accountant ຍົກເລີກ", "danger")
+                return redirect(url_for("quotations.view_quotation", qid=qid))
+            void(sale, f"ຍົກເລີກໃບສະເໜີ {qt.quote_no}")
             voided_sale_no = sale.sale_no
 
     qt.status = "cancelled"

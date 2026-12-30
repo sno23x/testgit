@@ -138,7 +138,7 @@ const Offline = (() => {
       time: `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())}`,
       customer: d.customers.find(c => c.id === +b.payload.customer_id) || null,
       items: b.view.items.map(i => ({ ...i, code: (d.products.find(x => x.id === i.id) || {}).code || '' })),
-      total: b.view.total, change: b.view.change, discount: 0,
+      total: b.view.total, change: b.view.change, discount: b.payload.discount || 0, transfer_part: b.payload.transfer_part || 0,
       payment_type: b.payload.payment_type, note: b.payload.note,
       currency: b.payload.currency, rate: b.payload.rate,
     };
@@ -176,7 +176,7 @@ const Offline = (() => {
     bar.querySelector('span').textContent = text;
     const list = document.getElementById('offList');
     if (list) list.innerHTML = pending.map(b => `<li>
-      <span><b>${esc(b.payload.offline_no)}</b><br><small class="text-muted">${new Date(b.payload.sold_at).toLocaleString('en-GB').slice(0, 17)} · ${{ cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ' }[b.payload.payment_type] || 'ຈັດສົ່ງ'}</small>
+      <span><b>${esc(b.payload.offline_no)}</b><br><small class="text-muted">${new Date(b.payload.sold_at).toLocaleString('en-GB').slice(0, 17)} · ${{ cash: 'ເງິນສົດ', transfer: 'ໂອນເງິນ', mixed: 'ສົດ + ໂອນ' }[b.payload.payment_type] || 'ຈັດສົ່ງ'}</small>
       ${b.error ? `<br><small class="text-danger">${esc(b.error)}</small>` : ''}</span>
       <span class="text-end"><b>${b.view.total.toLocaleString('en')}</b><br><a href="/pos/receipt/offline#${b.uid}" target="_blank">ພິມ</a></span></li>`).join('')
       || '<li class="text-muted">ບໍ່ມີບິນຄ້າງ</li>';

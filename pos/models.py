@@ -148,7 +148,8 @@ class Sale(db.Model):
     subtotal = db.Column(db.Float, default=0)
     discount = db.Column(db.Float, default=0)
     total = db.Column(db.Float, default=0)
-    payment_type = db.Column(db.String(10), default="cash")  # cash / debt / transfer
+    payment_type = db.Column(db.String(10), default="cash")  # cash / debt / transfer / mixed
+    transfer_part = db.Column(db.Float, nullable=True)       # mixed: ສ່ວນທີ່ໂອນ, ທີ່ເຫຼືອເປັນເງິນສົດ
     currency = db.Column(db.String(5), default="LAK")
     paid_amount = db.Column(db.Float, default=0)
     change_amount = db.Column(db.Float, default=0)
@@ -161,21 +162,36 @@ class Sale(db.Model):
 
     items = db.relationship("SaleItem", backref="sale", lazy=True, cascade="all, delete-orphan")
     debt_payments = db.relationship("DebtPayment", backref="sale", lazy=True)
+    returns = db.relationship("SaleReturn", backref="sale", lazy=True)
+    logs = db.relationship("BillLog", backref="sale", lazy=True)
     employee = db.relationship("Employee", foreign_keys=[employee_id])
     voided_by_emp = db.relationship("Employee", foreign_keys=[voided_by])
 
     @property
     def debt_remaining(self):
-        paid = sum(p.amount for p in self.debt_payments)
-        return max(0, self.total - paid)
+        paid = sum(p.amount for p in self.debt_payments) - sum(r.refund for r in self.returns)
+        left = self.total - paid
+        return left if left > 0.01 else 0
 
     @property
     def is_fully_paid(self):
         return self.debt_remaining <= 0
 
     @property
+    def by_method(self):
+        """ຍອດບິນແຍກຕາມປະເພດຊຳລະ"""
+        if self.payment_type == "mixed":
+            transferred = min(self.transfer_part or 0, self.total)
+            return {"cash": self.total - transferred, "transfer": transferred}
+        return {self.payment_type: self.total}
+
+    @property
     def pay_badge(self):
         """(ປ້າຍ, ສີ) ຂອງການຊຳລະ"""
+        if self.total <= 0 and self.returns:
+            return "ຮັບຄືນໝົດ", "tone-mute"
+        if self.payment_type == "mixed":
+            return "ສົດ + ໂອນ", "tone-info"
         if self.payment_type == "cash":
             return "ເງິນສົດ", "tone-ok"
         if self.payment_type == "transfer":
@@ -210,6 +226,57 @@ class DebtPayment(db.Model):
     paid_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     customer = db.relationship("Customer")
     receiver = db.relationship("Employee")
+
+
+class SaleReturn(db.Model):
+    """ສິນຄ້າທີ່ລູກຄ້າສົ່ງຄືນ. ບິນຖືກຫຼຸດຈຳນວນແລ້ວ, ແຖວນີ້ຈື່ວ່າຄືນຫຍັງ ແລະ ຄືນເງິນເທົ່າໃດ"""
+    __tablename__ = "sale_returns"
+    id = db.Column(db.Integer, primary_key=True)
+    sale_id = db.Column(db.Integer, db.ForeignKey("sales.id"), nullable=False, index=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
+    qty = db.Column(db.Float, nullable=False)
+    amount = db.Column(db.Float, nullable=False)           # ມູນຄ່າສິນຄ້າທີ່ຫຼຸດອອກຈາກບິນ (ກີບ, ຫຼັງສ່ວນຫຼຸດ)
+    refund = db.Column(db.Float, default=0)                # ເງິນທີ່ຄືນໃຫ້ລູກຄ້າ (ບິນຄ້າງຊຳລະຫັກໜີ້ກ່ອນ)
+    method = db.Column(db.String(10), nullable=True)       # cash / transfer
+    reason = db.Column(db.Text, default="")
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    product = db.relationship("Product")
+    employee = db.relationship("Employee")
+
+
+class BillLog(db.Model):
+    """ໃຜຍົກເລີກບິນ ຫຼື ຍົກເລີກການຮັບເງິນ ຍ້ອນຫຍັງ"""
+    __tablename__ = "bill_logs"
+    id = db.Column(db.Integer, primary_key=True)
+    sale_id = db.Column(db.Integer, db.ForeignKey("sales.id"), nullable=False, index=True)
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)
+    action = db.Column(db.String(200), nullable=False)
+    reason = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    employee = db.relationship("Employee")
+
+
+class CashCount(db.Model):
+    """ປິດຍອດ: ນັບເງິນໃນລີ້ນຊັກທຽບກັບລະບົບ. ຈຳນວນ *_lak ເປັນກີບ, *_thb ເປັນບາດ"""
+    __tablename__ = "cash_counts"
+    id = db.Column(db.Integer, primary_key=True)
+    day = db.Column(db.Date, nullable=False, index=True)
+    rate = db.Column(db.Float, nullable=False)
+    opening_lak = db.Column(db.Float, default=0)
+    opening_thb = db.Column(db.Float, default=0)
+    taken_out = db.Column(db.Float, default=0)
+    expected = db.Column(db.Float, nullable=False)         # ຄວນມີໃນລີ້ນຊັກ ທຽບເປັນກີບ
+    counted_lak = db.Column(db.Float, default=0)
+    counted_thb = db.Column(db.Float, default=0)
+    note = db.Column(db.Text, default="")
+    employee_id = db.Column(db.Integer, db.ForeignKey("employees.id"), nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    employee = db.relationship("Employee")
+
+    @property
+    def diff(self):
+        return self.counted_lak + self.counted_thb * self.rate - self.expected
 
 
 class Expense(db.Model):

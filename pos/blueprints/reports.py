@@ -50,6 +50,7 @@ def _format_telegram_msg(sel_dt, summary):
         f"💵 ເງິນສົດ:  {summary['cash_total']:,.0f} ₭",
         f"📲 ໂອນເງິນ:  {summary['transfer_total']:,.0f} ₭",
         *([f"🚚 ໃນນີ້ເກັບຈາກບິນຈັດສົ່ງ:  {summary['delivery_collected']:,.0f} ₭"] if summary["delivery_collected"] else []),
+        *([f"↩️ ຄືນເງິນລູກຄ້າ (ຫັກແລ້ວ):  {summary['refund_total']:,.0f} ₭"] if summary["refund_total"] else []),
         f"⚠️ ຄ້າງຊຳລະ:  {summary['debt_total_today']:,.0f} ₭  ({summary['debt_count_today']} ບິນ)",
     ]
     overdue = summary["overdue_customers"]
@@ -235,6 +236,7 @@ def daily_summary_json():
         cash_total=received["cash"],
         transfer_total=received["transfer"],
         delivery_collected=received["delivery"],
+        refund_total=received["refund"],
         debt_total_today=sum(unpaid),
         debt_count_today=len(unpaid),
         overdue_customers=overdue_customers,
@@ -247,6 +249,7 @@ def daily_summary_json():
         "cash_total": summary["cash_total"],
         "transfer_total": summary["transfer_total"],
         "delivery_collected": summary["delivery_collected"],
+        "refund_total": summary["refund_total"],
         "debt_total": summary["debt_total_today"],
         "debt_count": summary["debt_count_today"],
         "overdue_total": summary["overdue_total"],

@@ -72,16 +72,30 @@ def sell(item, product):
     item.cost_lots = json.dumps(used)
 
 
-def unsell(item):
-    """ຍົກເລີກບິນ: ສິນຄ້າກັບຄືນງວດເດີມ"""
+def unsell(item, qty=None):
+    """ສິນຄ້າກັບຄືນງວດເດີມ: ທັງລາຍການ (ຍົກເລີກບິນ) ຫຼື ສະເພາະ qty (ຮັບຄືນ).
+    ຮັບຄືນບາງສ່ວນ ຄືນງວດທີ່ຕັດຫຼ້າສຸດກ່ອນ ແລະ ຫຼຸດຕົ້ນທຶນຂອງລາຍການຕາມ"""
+    qty = item.qty if qty is None else qty
     product, per = _stock_of(item.product)
     sync_lots(product)
-    for lot_id, n, _ in json.loads(item.cost_lots or "[]"):
+    used = json.loads(item.cost_lots or "[]")
+    back = sum(n for _, n, _ in used) * qty / item.qty
+    kept = []
+    for lot_id, n, cost in reversed(used):
+        give = min(n, back)
+        back -= give
         lot = lot_id and db.session.get(StockLot, lot_id)
         if lot and lot.product_id == product.id:  # ຂາຍກ່ອນຜູກສະຕັອກ: ໃຊ້ຕົ້ນທຶນປັດຈຸບັນ
-            lot.qty_left += n
-    product.stock_qty += item.qty * per
+            lot.qty_left += give
+        if n - give > EPS:
+            kept.insert(0, [lot_id, n - give, cost])
+    product.stock_qty += qty * per
     sync_lots(product)
+    if qty < item.qty:
+        before = sum(n * c for _, n, c in used)
+        left = sum(n * c for _, n, c in kept) / before if before else 1 - qty / item.qty
+        item.cost_total = (item.cost_total or 0) * left
+        item.cost_lots = json.dumps(kept) if used else item.cost_lots
 
 
 def change_cost(product, old_cost):

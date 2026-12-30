@@ -310,7 +310,7 @@
       <div class="cart-title"><i class="bi bi-receipt me-1"></i>ລາຍການສິນຄ້າ</div>
       <div class="items-wrap"><div id="cd-items"></div></div>
       <div class="total-bar">
-        <span class="total-label"><i class="bi bi-calculator me-2"></i>ລວມທັງໝົດ</span>
+        <span class="total-label"><i class="bi bi-calculator me-2"></i>ລວມທັງໝົດ<small id="cd-discount" class="d-block fs-6"></small></span>
         <span class="total-amount" id="cd-total">0 ₭</span>
       </div>
     </div>
@@ -442,6 +442,7 @@
           <div class="item-price">${Number(it.unit_price * it.qty).toLocaleString()} ₭</div>
         </div>`).join('');
       document.getElementById('cd-total').textContent = Number(data.total).toLocaleString() + ' ₭';
+      document.getElementById('cd-discount').textContent = data.discount > 0 ? 'ສ່ວນຫຼຸດ −' + Number(data.discount).toLocaleString() + ' ₭' : '';
       show('cart');
     });
 

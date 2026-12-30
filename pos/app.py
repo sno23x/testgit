@@ -128,6 +128,7 @@ from blueprints.pos import pos_bp
 from blueprints.products import products_bp
 from blueprints.customers import customers_bp
 from blueprints.debts import debts_bp
+from blueprints.bills import bills_bp
 from blueprints.expenses import expenses_bp
 from blueprints.employees import employees_bp
 from blueprints.reports import reports_bp
@@ -164,6 +165,7 @@ def create_app():
     app.register_blueprint(products_bp, url_prefix="/products")
     app.register_blueprint(customers_bp, url_prefix="/customers")
     app.register_blueprint(debts_bp, url_prefix="/debts")
+    app.register_blueprint(bills_bp, url_prefix="/bills")
     app.register_blueprint(expenses_bp, url_prefix="/expenses")
     app.register_blueprint(employees_bp, url_prefix="/employees")
     app.register_blueprint(reports_bp, url_prefix="/reports")
@@ -303,6 +305,7 @@ def run_migrations(app):
                SET cost_total = qty * COALESCE(
                    (SELECT cost_price FROM products WHERE products.id = sale_items.product_id), 0)
                WHERE cost_total IS NULL""",
+            "ALTER TABLE sales ADD COLUMN transfer_part FLOAT",
             "ALTER TABLE debt_payments ADD COLUMN method VARCHAR(10)",
             "ALTER TABLE debt_payments ADD COLUMN received_by INTEGER REFERENCES employees(id)",
             # ການຊຳລະຜ່ານ Telegram ກ່ອນມີຊ່ອງ method ຂຽນວິທີໄວ້ໃນໝາຍເຫດ
