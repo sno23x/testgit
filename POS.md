@@ -237,7 +237,7 @@ pos/
 | employee_id | FK → employees | |
 | year / month | Integer | |
 | base_salary | Float | snapshot ຕອນ generate |
-| working_days | Integer | ວັນທັງໝົດໃນເດືອນ (calendar days) |
+| working_days | Integer | ບໍ່ໃຊ້ຄິດໄລ່ແລ້ວ (ໃບເກົ່າທີ່ຈ່າຍແລ້ວຈື່ຈຳນວນວັນທີ່ໃຊ້) |
 | absent_days | Integer | ນັບຈາກ Attendance |
 | ot_hours | Float | |
 | ot_rate | Float | |
@@ -250,7 +250,7 @@ pos/
 
 **ສູດ `calc_net()`:**
 ```
-daily_rate     = base_salary / working_days
+daily_rate     = base_salary / 30        (SALARY_DAYS, ຄືກັນທຸກເດືອນ)
 absent_deduct  = daily_rate × absent_days
 net_salary     = base_salary - absent_deduct + (ot_hours × ot_rate) + bonus - other_deductions - advance_deduction
 net_salary     = max(0, net_salary)
@@ -385,7 +385,6 @@ net_salary     = max(0, net_salary)
 1. **ບັນທຶກການເຂົ້າວຽກ** (`/payroll/attendance`) ທຸກວັນ
    - ພະນັກງານ **ລາຍວັນ** (pay_type=daily): ຖ້າ status=present → Expense ສ້າງ auto
 2. **ສ້າງໃບເງິນເດືອນ** (`/payroll/generate`) — 1 ຄັ້ງຕໍ່ເດືອນ
-   - `working_days` = ວັນທັງໝົດໃນເດືອນ (calendar.monthrange)
    - ນັບ absent_days ຈາກ Attendance
    - ລວມຍອດ SalaryAdvance ທີ່ຍັງບໍ່ຄືນ → `advance_deduction`
 3. **ຈ່າຍ** (`/payroll/<id>/pay`) — SalaryAdvance ທີ່ relate mark repaid auto

@@ -382,6 +382,9 @@ class QuotationItem(db.Model):
     product = db.relationship("Product")
 
 
+SALARY_DAYS = 30    # ຄ່າແຮງຕໍ່ວັນ = ເງິນເດືອນ ÷ 30 ທຸກເດືອນ ບໍ່ວ່າເດືອນນັ້ນມີຈັກວັນ
+
+
 class PayrollRecord(db.Model):
     __tablename__ = "payroll_records"
     id = db.Column(db.Integer, primary_key=True)
@@ -389,7 +392,7 @@ class PayrollRecord(db.Model):
     year = db.Column(db.Integer, nullable=False)
     month = db.Column(db.Integer, nullable=False)
     base_salary = db.Column(db.Float, default=0)
-    working_days = db.Column(db.Integer, default=26)
+    working_days = db.Column(db.Integer, default=SALARY_DAYS)   # ບໍ່ໃຊ້ຄິດໄລ່ແລ້ວ. ໃບເກົ່າທີ່ຈ່າຍແລ້ວຈື່ຈຳນວນວັນທີ່ໃຊ້ຕອນນັ້ນ
     absent_days = db.Column(db.Integer, default=0)
     ot_hours = db.Column(db.Float, default=0)
     ot_rate = db.Column(db.Float, default=0)
@@ -404,14 +407,13 @@ class PayrollRecord(db.Model):
 
     def calc_net(self):
         base    = float(self.base_salary or 0)
-        days    = max(int(self.working_days or 26), 1)
         absent  = int(self.absent_days or 0)
         ot_h    = float(self.ot_hours or 0)
         ot_r    = float(self.ot_rate or 0)
         bonus   = float(self.bonus or 0)
         deduct  = float(self.other_deductions or 0)
         adv     = float(self.advance_deduction or 0)
-        daily_rate = base / days
+        daily_rate = base / SALARY_DAYS
         before_adv = max(0, base - daily_rate * absent + ot_h * ot_r + bonus - deduct)
         # ຫັກເບີກລ່ວງໜ້າໄດ້ບໍ່ເກີນເງິນທີ່ມີ, ສ່ວນທີ່ເຫຼືອຍັງຄ້າງຢູ່
         self.advance_deduction = min(adv, before_adv)

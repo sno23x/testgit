@@ -4,7 +4,7 @@ from flask import Flask, redirect, url_for, request as flask_request
 from flask_login import LoginManager, current_user
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from config import Config
-from models import db, Employee
+from models import db, Employee, PayrollRecord, SALARY_DAYS
 from datetime import datetime, timezone, timedelta
 
 socketio = SocketIO()
@@ -333,6 +333,11 @@ def run_migrations(app):
                     conn.commit()
                 except Exception:
                     pass
+        # ໃບເງິນເດືອນທີ່ສ້າງດ້ວຍສູດເກົ່າ (÷ ວັນຂອງເດືອນ) ແລະ ຍັງບໍ່ຈ່າຍ: ຄິດໃໝ່ເປັນ ÷ 30. ໃບທີ່ຈ່າຍແລ້ວບໍ່ແຕະ
+        for rec in PayrollRecord.query.filter(PayrollRecord.paid.isnot(True), PayrollRecord.working_days != SALARY_DAYS):
+            rec.working_days = SALARY_DAYS
+            rec.calc_net()
+        db.session.commit()
 
 
 if __name__ == "__main__":

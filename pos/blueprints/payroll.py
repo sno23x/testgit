@@ -2,7 +2,7 @@ import calendar
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Employee, Attendance, PayrollRecord, SalaryAdvance, Expense
+from models import db, Employee, Attendance, PayrollRecord, SalaryAdvance, Expense, SALARY_DAYS
 
 payroll_bp = Blueprint("payroll", __name__)
 
@@ -26,7 +26,6 @@ def advance_left(emp, today):
             db.extract("month", Attendance.date) == today.month).all()
         rec = PayrollRecord(
             base_salary=emp.base_salary, ot_rate=emp.ot_rate,
-            working_days=calendar.monthrange(today.year, today.month)[1],
             absent_days=sum(1 for a in att if a.status == "absent"),
             ot_hours=sum(a.ot_hours or 0 for a in att))
         rec.calc_net()
@@ -129,11 +128,8 @@ def generate():
         absent_days = sum(1 for a in att_list if a.status in ("absent",))
         ot_hours    = sum(a.ot_hours for a in att_list)
 
-        # Total days in this calendar month (for daily-rate formula)
-        days_in_month = calendar.monthrange(year, month)[1]
-
         # Sum all unrepaid advances for this employee taken up to end of this month
-        last_day = date(year, month, days_in_month)
+        last_day = date(year, month, calendar.monthrange(year, month)[1])
         advance_total = db.session.query(
             db.func.coalesce(db.func.sum(SalaryAdvance.amount), 0)
         ).filter(
@@ -149,7 +145,6 @@ def generate():
         rec = PayrollRecord(
             employee_id=emp.id, year=year, month=month,
             base_salary=emp.base_salary,
-            working_days=days_in_month,
             absent_days=absent_days,
             ot_hours=ot_hours,
             ot_rate=emp.ot_rate,
@@ -170,7 +165,6 @@ def edit(rid):
     rec = PayrollRecord.query.get_or_404(rid)
     if request.method == "POST":
         rec.base_salary       = float(request.form.get("base_salary", rec.base_salary) or 0)
-        rec.working_days      = int(request.form.get("working_days", rec.working_days) or 26)
         rec.absent_days       = int(request.form.get("absent_days", rec.absent_days) or 0)
         rec.ot_hours          = float(request.form.get("ot_hours", rec.ot_hours) or 0)
         rec.ot_rate           = float(request.form.get("ot_rate", rec.ot_rate) or 0)
@@ -182,7 +176,7 @@ def edit(rid):
         db.session.commit()
         flash("ອັບເດດສໍາເລັດ", "success")
         return redirect(url_for("payroll.index", year=rec.year, month=rec.month))
-    return render_template("payroll/edit.html", rec=rec)
+    return render_template("payroll/edit.html", rec=rec, salary_days=SALARY_DAYS)
 
 
 # ──────────────── Mark paid ────────────────

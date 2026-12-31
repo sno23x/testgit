@@ -18,15 +18,11 @@
               <input type="number" data-money name="base_salary" class="form-control"
                      value="{{ rec.base_salary }}" min="0" step="1000" oninput="preview()"/>
             </div>
-            <div class="col-3">
-              <label class="form-label fw-semibold">ວັນທຳງານ</label>
-              <input type="number" name="working_days" class="form-control"
-                     value="{{ rec.working_days }}" min="1" max="31" oninput="preview()"/>
-            </div>
-            <div class="col-3">
+            <div class="col-6">
               <label class="form-label fw-semibold">ວັນຂາດ</label>
               <input type="number" name="absent_days" class="form-control"
-                     value="{{ rec.absent_days }}" min="0" oninput="preview()"/>
+                     value="{{ rec.absent_days }}" min="0" max="31" oninput="preview()"/>
+              <div class="form-text" id="absentInfo"></div>
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold">OT (ຊົ່ວໂມງ)</label>
@@ -90,16 +86,18 @@ function getVal(name) {
 }
 function preview() {
   const base    = getVal('base_salary');
-  const days    = Math.max(getVal('working_days'), 1);
   const absent  = getVal('absent_days');
   const otH     = getVal('ot_hours');
   const otR     = getVal('ot_rate');
   const bonus   = getVal('bonus');
   const deduct  = getVal('other_deductions');
   const adv     = getVal('advance_deduction');
-  const daily   = base / days;
+  const daily   = base / {{ salary_days }};
+  const kip     = v => Math.round(v).toLocaleString();
   const net     = Math.max(0, base - daily * absent + otH * otR + bonus - deduct - adv);
-  document.getElementById('netPreview').textContent = net.toLocaleString() + ' ກີບ';
+  document.getElementById('netPreview').textContent = kip(net) + ' ກີບ';
+  document.getElementById('absentInfo').textContent = `ວັນລະ ${kip(daily)} (ເງິນເດືອນ ÷ {{ salary_days }})` + (absent ? ` × ${absent} = ຫັກ ${kip(daily * absent)}` : '');
 }
+preview();
 </script>
 {% endblock %}
