@@ -310,6 +310,8 @@ def run_migrations(app):
             "ALTER TABLE sales ADD COLUMN synced_at DATETIME",
             "ALTER TABLE sale_items ADD COLUMN list_price FLOAT",
             "ALTER TABLE cash_counts ADD COLUMN day_cash FLOAT",
+            "ALTER TABLE employees ADD COLUMN meals BOOLEAN DEFAULT 1",
+            "ALTER TABLE attendance ADD COLUMN meal FLOAT DEFAULT 0",
             # ປິດຍອດກ່ອນມີຊ່ອງນີ້: ຄິດກັບຄືນຈາກຍອດທີ່ຄວນມີ
             """UPDATE cash_counts SET day_cash = expected - opening_lak - opening_thb * rate + taken_out
                WHERE day_cash IS NULL""",

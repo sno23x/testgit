@@ -29,6 +29,7 @@ DEFAULT_SETTINGS = {
     "callmebot_phone": "",
     "callmebot_apikey": "",
     "cashback_daily_quota": "0",
+    "meal_allowance": "30000",
     "ads_enabled": "0",
     "ads_text": "",
     "ads_speed": "30",

@@ -44,8 +44,8 @@
               {% endif %}
             </td>
             <td>
-              <select name="status_{{ emp.id }}" class="form-select form-select-sm status-sel"
-                      style="width:130px;" onchange="colorRow(this)">
+              <select name="status_{{ emp.id }}" class="form-select form-select-sm status-sel" data-meals="{{ 1 if emp.meals else 0 }}"
+                      style="width:130px;" onchange="colorRow(this); countMeals()">
                 {% for s, label in [('present','ມາວຽກ'),('absent','ຂາດ'),('late','ມາຊ້າ'),('half_day','ເຄິ່ງວັນ'),('holiday','ພັກ')] %}
                 <option value="{{ s }}"
                   {{ 'selected' if a and a.status == s else ('selected' if not a and s == 'present' else '') }}>
@@ -69,11 +69,12 @@
         </tbody>
       </table>
     </div>
-    <div class="card-footer d-flex gap-2">
+    <div class="card-footer d-flex gap-3 align-items-center flex-wrap">
       <button type="submit" class="btn btn-primary">
         <i class="bi bi-save me-1"></i>ບັນທຶກ
       </button>
       <input type="hidden" name="dummy" value="1"/>
+      <span id="mealInfo"></span>
     </div>
   </form>
 </div>
@@ -98,7 +99,16 @@ function setAll(status) {
     s.value = status;
     colorRow(s);
   });
+  countMeals();
 }
+
+// ຄ່າເຂົ້າ: ລົງລາຍຈ່າຍໃຫ້ເອງຕອນບັນທຶກ
+function countMeals() {
+  const price = {{ meal_price }}, eat = {{ meal_status|tojson }};
+  const n = [...document.querySelectorAll('.status-sel')].filter(s => s.dataset.meals === '1' && eat.includes(s.value)).length;
+  document.getElementById('mealInfo').innerHTML = price ? `ຄ່າເຂົ້າ ${n} ຄົນ × ${price.toLocaleString()} = <b>${(n * price).toLocaleString()} ກີບ</b>` : '';
+}
+countMeals();
 
 // Color on load
 document.querySelectorAll('.status-sel').forEach(colorRow);

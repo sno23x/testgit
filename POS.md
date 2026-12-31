@@ -384,10 +384,12 @@ net_salary     = max(0, net_salary)
 ### ເງິນເດືອນ
 1. **ບັນທຶກການເຂົ້າວຽກ** (`/payroll/attendance`) ທຸກວັນ
    - ພະນັກງານ **ລາຍວັນ** (pay_type=daily): ຖ້າ status=present → Expense ສ້າງ auto
+   - **ຄ່າເຂົ້າ:** ມາ / ມາຊ້າ / ເຄິ່ງວັນ ໄດ້ `meal_allowance` ຕໍ່ຄົນ (ຍົກເວັ້ນ `employees.meals` = 0). ລົງລາຍຈ່າຍມື້ລະແຖວ ໝວດ "ຄ່າເຂົ້າພະນັກງານ"; `attendance.meal` ຈື່ລາຄາຂອງມື້ນັ້ນ
 2. **ສ້າງໃບເງິນເດືອນ** (`/payroll/generate`) — 1 ຄັ້ງຕໍ່ເດືອນ
    - ນັບ absent_days ຈາກ Attendance
    - ລວມຍອດ SalaryAdvance ທີ່ຍັງບໍ່ຄືນ → `advance_deduction`
 3. **ຈ່າຍ** (`/payroll/<id>/pay`) — SalaryAdvance ທີ່ relate mark repaid auto
+   - ຍອດຫັກເບີກເກີນຍອດຄ້າງ (ມີຄົນກົດ "ຄືນແລ້ວ", ແກ້ ຫຼື ລຶບພາຍຫຼັງ) ຈະຈ່າຍບໍ່ໄດ້. ໜ້າແກ້ໄຂສະແດງທຸກລາຍການ (`advance_status()`) ແລະ ປ່ຽນ "ຄືນແລ້ວ" ກັບເປັນຍັງຄ້າງໄດ້
 
 ### ໃບສະເໜີລາຄາ
 - ສ້າງ draft → ສົ່ງ → ຮັບ/ປະຕິເສດ

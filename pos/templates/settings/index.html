@@ -308,6 +308,29 @@
   </div>
 </div>
 
+<!-- ຄ່າເຂົ້າພະນັກງານ -->
+<div class="row g-4 mt-0">
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header fw-semibold"><i class="bi bi-cup-hot me-1"></i>ຄ່າເຂົ້າພະນັກງານ</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('settings.save') }}">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label fw-semibold" for="mealAllowance">ຄ່າເຂົ້າ / ຄົນ / ມື້ (ກີບ)</label>
+              <input type="number" data-money name="meal_allowance" id="mealAllowance" class="form-control" placeholder="0 = ບໍ່ໃຊ້" min="0" step="1000" value="{{ s.meal_allowance or '0' }}"/>
+              <div class="form-text">ລົງລາຍຈ່າຍໃຫ້ເອງຕອນບັນທຶກການເຂົ້າວຽກ ຕາມຈຳນວນຄົນທີ່ມາ. ໃສ່ 0 = ບໍ່ໃຊ້</div>
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-save me-1"></i>ບັນທຶກ</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Cashback Quota -->
 <div class="row g-4 mt-0">
   <div class="col-12">

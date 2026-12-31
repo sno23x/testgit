@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="row justify-content-center">
-  <div class="col-lg-6">
+  <div class="col-lg-6 d-flex flex-column gap-3">
     <div class="card border-0">
       <div class="card-header fw-semibold">
         <i class="bi bi-person-badge me-1"></i>{{ rec.employee.name }}
@@ -48,6 +48,7 @@
               <label class="form-label fw-semibold">ເບີກລ່ວງໜ້າ (ກີບ)</label>
               <input type="number" data-money name="advance_deduction" class="form-control"
                      value="{{ rec.advance_deduction }}" min="0" step="1000" oninput="preview()"/>
+              <div class="form-text" id="advInfo"></div>
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold">ໝາຍເຫດ</label>
@@ -75,6 +76,35 @@
         </form>
       </div>
     </div>
+
+    {% if adv.rows %}
+    <!-- ລາຍການເບີກ: ຂຶ້ນກ່ອນຖ້າຍອດຫັກເກີນຍອດຄ້າງ -->
+    <div class="card {{ 'order-first' if adv.over > 0.01 }}">
+      <div class="dash-head"><h2>ລາຍການເບີກລ່ວງໜ້າ</h2><span class="num">ຍັງຄ້າງ <b>{{ "{:,.0f}".format(adv.owed) }}</b></span></div>
+      {% if adv.over > 0.01 %}
+      <p class="px-3 mb-1 text-danger">ໃບນີ້ຈະຫັກ {{ "{:,.0f}".format(rec.advance_deduction) }} ແຕ່ຫັກໄດ້ພຽງ {{ "{:,.0f}".format(adv.free) }}{% if adv.other %} (ໃບເດືອນອື່ນຈະຫັກ {{ "{:,.0f}".format(adv.other) }}){% endif %}, ຕ່າງ {{ "{:,.0f}".format(adv.over) }}.</p>
+      {% endif %}
+      <ul class="dash-list">
+        {% for a, slip in adv.rows %}
+        <li>
+          <span><b class="num">{{ "{:,.0f}".format(a.amount) }}</b> <span class="dash-lbl">{{ a.advance_date.strftime('%d/%m/%Y') }}{% if a.reason %} · {{ a.reason }}{% endif %}</span>
+            <br>{% if not a.repaid %}<span class="badge tone-warn">ຍັງຄ້າງ</span>
+            {% elif slip %}<span class="badge tone-ok">ຫັກຈາກເງິນເດືອນ {{ slip.month }}/{{ slip.year }} ແລ້ວ</span>
+            {% else %}<span class="badge tone-mute">ກົດວ່າຄືນແລ້ວ{% if a.repaid_at %} {{ (a.repaid_at + lao).strftime('%d/%m/%Y %H:%M') }}{% endif %}</span>{% endif %}</span>
+          {% if a.repaid and not slip and not rec.paid %}
+          <form method="post" action="{{ url_for('salary_advance.undo_repaid', adv_id=a.id) }}" onsubmit="return confirm('ພະນັກງານຍັງບໍ່ໄດ້ຄືນເງິນນີ້ແທ້ບໍ່? ມັນຈະກັບເປັນຍັງຄ້າງ ແລະ ຫັກຈາກເງິນເດືອນໄດ້.')">
+            <input type="hidden" name="rid" value="{{ rec.id }}"/><button class="btn btn-sm btn-outline-danger text-nowrap">ຍັງບໍ່ໄດ້ຄືນ</button>
+          </form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if adv.over > 0.01 %}
+      <div class="px-3 pb-3">
+        <button type="button" class="btn btn-success w-100" onclick="useOwed()">ຫັກຕາມຍອດທີ່ຍັງຄ້າງ {{ "{:,.0f}".format(adv.free) }}</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
@@ -96,7 +126,17 @@ function preview() {
   const kip     = v => Math.round(v).toLocaleString();
   const net     = Math.max(0, base - daily * absent + otH * otR + bonus - deduct - adv);
   document.getElementById('netPreview').textContent = kip(net) + ' ກີບ';
+  const free = {{ adv.free }}, open = {{ (not rec.paid)|tojson }}, over = open && adv > free + 0.01, info = document.getElementById('advInfo');
+  info.className = 'form-text ' + (over ? 'text-danger' : '');
+  info.textContent = over ? `ເກີນຍອດຄ້າງ ${kip(adv - free)}. ຫັກໄດ້ບໍ່ເກີນ ${kip(free)}`
+    : open && free - adv > 0.01 ? `ຍັງຄ້າງອີກ ${kip(free - adv)} ທີ່ໃບນີ້ບໍ່ໄດ້ຫັກ` : '';
   document.getElementById('absentInfo').textContent = `ວັນລະ ${kip(daily)} (ເງິນເດືອນ ÷ {{ salary_days }})` + (absent ? ` × ${absent} = ຫັກ ${kip(daily * absent)}` : '');
+}
+function useOwed() {     // ໃສ່ໃຫ້ ແລ້ວໃຫ້ຜູ້ໃຊ້ກວດ ແລະ ກົດບັນທຶກເອງ
+  const box = document.querySelector('[name="advance_deduction"]');
+  box.value = {{ adv.free }};
+  preview();
+  box.scrollIntoView({ block: 'center' });
 }
 preview();
 </script>

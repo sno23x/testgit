@@ -1,10 +1,19 @@
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Employee, Attendance, PayrollRecord, SalaryAdvance, Expense, SALARY_DAYS
+from models import db, Employee, Attendance, PayrollRecord, SalaryAdvance, Expense, Setting, SALARY_DAYS
 
 payroll_bp = Blueprint("payroll", __name__)
+
+MEAL_CAT = "ຄ່າເຂົ້າພະນັກງານ"          # ໝວດລາຍຈ່າຍທີ່ລະບົບລົງເອງ
+MEAL_STATUS = ("present", "late", "half_day")
+
+
+def meal_price(day):
+    """ຄ່າເຂົ້າຕໍ່ຄົນ. ມື້ທີ່ເຄີຍບັນທຶກແລ້ວໃຊ້ລາຄາເກົ່າຂອງມື້ນັ້ນ ເຖິງວ່າຈະປ່ຽນການຕັ້ງຄ່າພາຍຫຼັງ"""
+    old = db.session.query(db.func.max(Attendance.meal)).filter_by(date=day).scalar()
+    return old or float(Setting.get("meal_allowance", "30000") or 0)
 
 
 @payroll_bp.before_request
@@ -39,6 +48,22 @@ def advance_left(emp, today):
             "paid": bool(rec.paid), "left": 0 if rec.paid else max(0, salary - owed)}
 
 
+def advance_status(rec):
+    """ລາຍການເບີກລ່ວງໜ້າທີ່ກ່ຽວກັບໃບເງິນເດືອນນີ້ ແລະ ຍອດທີ່ຫັກໄດ້ (ຍັງຄ້າງ - ທີ່ໃບອື່ນຈະຫັກ)"""
+    first = date(rec.year, rec.month, 1)
+    settled = {r.paid_at: r for r in PayrollRecord.query.filter_by(employee_id=rec.employee_id, paid=True)}
+    rows, owed = [], 0
+    for a in SalaryAdvance.query.filter_by(employee_id=rec.employee_id).order_by(SalaryAdvance.advance_date, SalaryAdvance.id):
+        if not a.repaid:
+            owed += a.amount
+        if not a.repaid or a.advance_date >= first or (a.repaid_at and a.repaid_at.date() >= first):
+            rows.append((a, settled.get(a.repaid_at) if a.repaid else None))
+    other = sum(r.advance_deduction or 0 for r in PayrollRecord.query.filter_by(employee_id=rec.employee_id, paid=False) if r.id != rec.id)
+    free = max(0, owed - other)
+    return {"rows": rows, "owed": owed, "other": other, "free": free,
+            "over": 0 if rec.paid else max(0, (rec.advance_deduction or 0) - free)}
+
+
 # ──────────────── Attendance ────────────────
 @payroll_bp.route("/attendance", methods=["GET", "POST"])
 @login_required
@@ -50,19 +75,22 @@ def attendance():
     except ValueError:
         sel = date.today()
 
+    price = meal_price(sel)
     if request.method == "POST":
         for emp in employees:
             status = request.form.get(f"status_{emp.id}", "present")
+            meal   = price if emp.meals and status in MEAL_STATUS else 0
             ot_h   = float(request.form.get(f"ot_{emp.id}", 0) or 0)
             note   = request.form.get(f"note_{emp.id}", "")
             a = Attendance.query.filter_by(employee_id=emp.id, date=sel).first()
             if a:
                 a.status   = status
                 a.ot_hours = ot_h
+                a.meal     = meal
                 a.note     = note
             else:
                 db.session.add(Attendance(employee_id=emp.id, date=sel,
-                                          status=status, ot_hours=ot_h, note=note))
+                                          status=status, ot_hours=ot_h, meal=meal, note=note))
 
             # Auto-expense for daily-wage employees
             if emp.pay_type == 'daily' and emp.daily_rate and emp.daily_rate > 0:
@@ -79,15 +107,24 @@ def attendance():
                         employee_id=emp.id,
                     ))
 
+        # ຄ່າເຂົ້າ: ລາຍຈ່າຍ 1 ແຖວຕໍ່ມື້, ບັນທຶກຄືນແລ້ວປ່ຽນຕາມ
+        db.session.flush()
+        eaters = Attendance.query.filter(Attendance.date == sel, Attendance.meal > 0).all()
+        Expense.query.filter_by(date=sel, category=MEAL_CAT).delete()
+        done = "ບັນທຶກການເຂົ້າວຽກສໍາເລັດ"
+        if eaters:
+            total = sum(a.meal for a in eaters)
+            db.session.add(Expense(category=MEAL_CAT, amount=total, date=sel, note=f"{len(eaters)} ຄົນ × {price:,.0f}"))
+            done += f". ຄ່າເຂົ້າ {len(eaters)} ຄົນ = {total:,.0f} ກີບ ລົງລາຍຈ່າຍແລ້ວ"
         db.session.commit()
-        flash("ບັນທຶກການເຂົ້າວຽກສໍາເລັດ", "success")
+        flash(done, "success")
         return redirect(url_for("payroll.attendance", date=sel_date))
 
     records = {a.employee_id: a
                for a in Attendance.query.filter_by(date=sel).all()}
     return render_template("payroll/attendance.html",
                            employees=employees, records=records,
-                           sel_date=sel_date)
+                           sel_date=sel_date, meal_price=price, meal_status=MEAL_STATUS)
 
 
 # ──────────────── Payroll list ────────────────
@@ -99,8 +136,9 @@ def index():
     records = PayrollRecord.query.filter_by(year=year, month=month)\
         .join(Employee).order_by(Employee.name).all()
     employees = Employee.query.filter_by(active=True).order_by(Employee.name).all()
+    over = {r.id: advance_status(r)["over"] for r in records if not r.paid and r.advance_deduction}
     return render_template("payroll/index.html",
-                           records=records, employees=employees,
+                           records=records, employees=employees, over=over,
                            year=year, month=month)
 
 
@@ -176,7 +214,7 @@ def edit(rid):
         db.session.commit()
         flash("ອັບເດດສໍາເລັດ", "success")
         return redirect(url_for("payroll.index", year=rec.year, month=rec.month))
-    return render_template("payroll/edit.html", rec=rec, salary_days=SALARY_DAYS)
+    return render_template("payroll/edit.html", rec=rec, salary_days=SALARY_DAYS, adv=advance_status(rec), lao=timedelta(hours=7))
 
 
 # ──────────────── Mark paid ────────────────
@@ -191,15 +229,15 @@ def mark_paid(rid):
 
     # Settle advances oldest first, only up to the amount actually deducted
     if rec.advance_deduction and rec.advance_deduction > 0:
-        last_day = date(rec.year, rec.month, calendar.monthrange(rec.year, rec.month)[1])
+        # ບໍ່ຈຳກັດວັນທີ: ຖ້າຈ່າຍໃບເດືອນຫຼັງກ່ອນ ມັນຫັກລາຍການເກົ່າສຸດໄປແລ້ວ, ໃບເດືອນກ່ອນຈຶ່ງຕ້ອງຫັກລາຍການທີ່ເຫຼືອ
         advances = SalaryAdvance.query.filter(
             SalaryAdvance.employee_id == rec.employee_id,
             SalaryAdvance.repaid == False,
-            SalaryAdvance.advance_date <= last_day,
         ).order_by(SalaryAdvance.advance_date, SalaryAdvance.id).all()
         left = rec.advance_deduction
-        if left > sum(a.amount for a in advances) + 0.01:
-            flash("ຍອດຫັກເບີກລ່ວງໜ້າ ຫຼາຍກວ່າຍອດທີ່ຍັງຄ້າງ ກະລຸນາແກ້ໄຂກ່ອນຈ່າຍ", "danger")
+        owed = sum(a.amount for a in advances)
+        if left > owed + 0.01:
+            flash(f"ຍັງຈ່າຍບໍ່ໄດ້: ໃບນີ້ຈະຫັກເບີກລ່ວງໜ້າ {left:,.0f} ແຕ່ຍັງຄ້າງພຽງ {owed:,.0f} (ຕ່າງ {left - owed:,.0f} ກີບ). ກວດລາຍການເບີກກ່ອນ", "danger")
             return redirect(url_for("payroll.edit", rid=rec.id))
         for adv in advances:
             if left <= 0.01:

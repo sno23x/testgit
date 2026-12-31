@@ -93,6 +93,7 @@
         <tr>
           <td class="ps-3">
             <div class="fw-semibold">{{ r.employee.name }}</div>
+            {% if over.get(r.id, 0) > 0.01 %}<a href="{{ url_for('payroll.edit', rid=r.id) }}" class="badge tone-bad text-decoration-none">ຫັກເບີກເກີນຍອດຄ້າງ {{ "{:,.0f}".format(over[r.id]) }}</a>{% endif %}
             <small class="text-muted"><code>{{ r.employee.username }}</code></small>
           </td>
           <td class="text-end small col-hide-mobile">{{ "{:,.0f}".format(r.base_salary) }}</td>

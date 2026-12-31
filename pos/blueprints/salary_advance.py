@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
-from models import db, SalaryAdvance, Employee
+from models import db, SalaryAdvance, Employee, PayrollRecord
 
 salary_advance_bp = Blueprint("salary_advance", __name__)
 
@@ -98,6 +98,21 @@ def mark_repaid(adv_id):
     db.session.commit()
     flash("ໝາຍວ່າຊຳລະຄືນແລ້ວ", "success")
     return redirect(url_for("salary_advance.list_advances"))
+
+
+@salary_advance_bp.route("/<int:adv_id>/unrepay", methods=["POST"])
+@login_required
+def undo_repaid(adv_id):
+    """ກົດ "ຄືນແລ້ວ" ຜິດ: ກັບໄປຍັງຄ້າງ. ລາຍການທີ່ຫັກຈາກເງິນເດືອນໄປແລ້ວ ແກ້ບໍ່ໄດ້"""
+    adv = SalaryAdvance.query.get_or_404(adv_id)
+    if adv.repaid and PayrollRecord.query.filter_by(employee_id=adv.employee_id, paid=True, paid_at=adv.repaid_at).first():
+        flash("ລາຍການນີ້ຫັກຈາກເງິນເດືອນໄປແລ້ວ ຈຶ່ງແກ້ບໍ່ໄດ້", "danger")
+    else:
+        adv.repaid, adv.repaid_at = False, None
+        db.session.commit()
+        flash(f"ກັບເປັນຍັງຄ້າງແລ້ວ: {adv.amount:,.0f} ກີບ", "success")
+    rid = request.form.get("rid", type=int)
+    return redirect(url_for("payroll.edit", rid=rid) if rid else url_for("salary_advance.list_advances"))
 
 
 @salary_advance_bp.route("/<int:adv_id>/delete", methods=["POST"])

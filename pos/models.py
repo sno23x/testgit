@@ -119,6 +119,7 @@ class Employee(db.Model, UserMixin):
     ot_rate = db.Column(db.Float, default=0)   # ຄ່າ OT ຕໍ່ຊົ່ວໂມງ
     pay_type = db.Column(db.String(10), default='monthly')  # 'monthly' or 'daily'
     daily_rate = db.Column(db.Float, default=0)  # ຄ່າແຮງລາຍວັນ
+    meals = db.Column(db.Boolean, default=True)  # ໄດ້ຄ່າເຂົ້າໃນມື້ທີ່ມາວຽກ
 
     def set_password(self, pw):
         self.password_hash = generate_password_hash(pw)
@@ -303,6 +304,7 @@ class Attendance(db.Model):
     # present / absent / late / half_day / holiday
     status = db.Column(db.String(20), default="present")
     ot_hours = db.Column(db.Float, default=0)
+    meal = db.Column(db.Float, default=0)    # ຄ່າເຂົ້າຂອງມື້ນີ້ (0 = ບໍ່ໄດ້)
     note = db.Column(db.Text, default="")
     employee = db.relationship("Employee")
 

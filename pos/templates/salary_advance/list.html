@@ -55,8 +55,8 @@
             <div class="d-flex gap-1 justify-content-end">
               {% if not a.repaid %}
               <form method="POST" action="{{ url_for('salary_advance.mark_repaid', adv_id=a.id) }}"
-                    onsubmit="return confirm('ໝາຍວ່າຊຳລະຄືນແລ້ວ?')">
-                <button class="btn btn-success btn-sm">
+                    onsubmit="return confirm('{{ a.employee.name }} ເອົາເງິນສົດ {{ "{:,.0f}".format(a.amount) }} ກີບ ມາຄືນເອງແລ້ວບໍ່?\n\nຖ້າຈະຫັກຈາກເງິນເດືອນ ບໍ່ຕ້ອງກົດປຸ່ມນີ້, ລະບົບໝາຍໃຫ້ເອງຕອນຈ່າຍເງິນເດືອນ.')">
+                <button class="btn btn-success btn-sm" title="ພະນັກງານເອົາເງິນມາຄືນເອງ" aria-label="ພະນັກງານເອົາເງິນມາຄືນເອງ">
                   <i class="bi bi-check-lg"></i>
                 </button>
               </form>
@@ -64,6 +64,13 @@
                  class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-pencil"></i>
               </a>
+              {% else %}
+              <form method="POST" action="{{ url_for('salary_advance.undo_repaid', adv_id=a.id) }}"
+                    onsubmit="return confirm('ປ່ຽນກັບເປັນຍັງຄ້າງບໍ່?')">
+                <button class="btn btn-outline-secondary btn-sm" title="ກົດຄືນແລ້ວຜິດ: ກັບເປັນຍັງຄ້າງ" aria-label="ກັບເປັນຍັງຄ້າງ">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+              </form>
               {% endif %}
               <form method="POST" action="{{ url_for('salary_advance.delete_advance', adv_id=a.id) }}"
                     onsubmit="return confirm('ລຶບລາຍການນີ້?')">
