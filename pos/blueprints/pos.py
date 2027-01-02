@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, date, timedelta
 
 _TZ_LAO = timezone(timedelta(hours=7))
+import logging
 import re
 import threading
 import requests as _req
@@ -19,10 +20,13 @@ pos_bp = Blueprint("pos", __name__)
 
 # ──────────────── n8n Webhook helper ────────────────
 def _post_webhook(url, payload):
+    """ສົ່ງບໍ່ໄດ້ ບໍ່ໃຫ້ກະທົບການຂາຍ, ແຕ່ບັນທຶກໃນ log (ບໍ່ຂຽນ URL ເພາະມີລະຫັດ)"""
     try:
-        _req.post(url, json=payload, timeout=5)
-    except Exception:
-        pass
+        status = _req.post(url, json=payload, timeout=5).status_code
+        if status >= 400:
+            logging.warning("n8n refused %s: HTTP %s", payload.get("event"), status)
+    except Exception as e:
+        logging.warning("n8n unreachable for %s: %s", payload.get("event"), type(e).__name__)
 
 
 def _get_rate():
@@ -579,6 +583,9 @@ def api_test_webhook():
     }
     try:
         r = _req.post(url, json=payload, timeout=8)
+        if r.status_code >= 400:
+            why = "workflow ປິດຢູ່ ຫຼື ລິ້ງຜິດ" if r.status_code == 404 else "n8n ຕອບກັບວ່າຜິດພາດ"
+            return jsonify({"ok": False, "error": f"{why} (HTTP {r.status_code})"})
         return jsonify({"ok": True, "status": r.status_code})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)})

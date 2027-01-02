@@ -467,7 +467,7 @@ function testWebhook() {
     body: JSON.stringify({url: url})
   }).then(r => r.json()).then(d => {
     res.innerHTML = d.ok
-      ? '<span class="text-success"><i class="bi bi-check-circle me-1"></i>ສົ່ງສຳເລັດ! ກວດດູ n8n</span>'
+      ? '<span class="text-success"><i class="bi bi-check-circle me-1"></i>n8n ຮັບແລ້ວ. ຖ້າ Telegram ບໍ່ມາພາຍໃນ 1 ນາທີ ໃຫ້ເບິ່ງ Executions ໃນ n8n</span>'
       : `<span class="text-danger"><i class="bi bi-x-circle me-1"></i>ຜິດພາດ: ${d.error}</span>`;
   }).catch(() => {
     res.innerHTML = '<span class="text-danger">ບໍ່ສາມາດເຊື່ອມຕໍ່ໄດ້</span>';
